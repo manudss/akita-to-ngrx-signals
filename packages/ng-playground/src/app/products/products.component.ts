@@ -7,8 +7,9 @@ import { ProductsQuery } from './state/products.query';
 import { ProductsService } from './state/products.service';
 
 @Component({
-  selector: 'app-products',
-  templateUrl: `./products.component.html`,
+    selector: 'app-products',
+    templateUrl: `./products.component.html`,
+    standalone: false
 })
 export class ProductsComponent implements OnInit {
   products$: Observable<Product[]>;

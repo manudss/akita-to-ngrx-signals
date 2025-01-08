@@ -6,8 +6,8 @@ import { AuthQuery } from '../auth/state/auth.query';
 import { CartQuery } from '../cart/state/cart.query';
 
 @Component({
-  selector: 'app-nav',
-  template: `
+    selector: 'app-nav',
+    template: `
     <nav>
       <div class="nav-wrapper cyan lighten-2">
         <a class="brand-logo" routerLink="/">
@@ -26,7 +26,8 @@ import { CartQuery } from '../cart/state/cart.query';
         </ul>
       </div>
     </nav>
-  `
+  `,
+    standalone: false
 })
 export class NavComponent {
   navItems = ['Todos', 'Contacts', 'Stories', 'Movies', 'Widgets', 'Posts'];

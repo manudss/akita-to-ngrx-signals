@@ -5,15 +5,16 @@ import { TodoFilter, VISIBILITY_FILTER } from './filter.model';
 
 @UntilDestroy()
 @Component({
-  selector: 'app-todos-filters',
-  template: `
+    selector: 'app-todos-filters',
+    template: `
     <div class="input-field col s12">
       <select [formControl]="control" class="browser-default">
         <option *ngFor="let filter of filters" [ngValue]="filter.value">{{ filter.label }}</option>
       </select>
     </div>
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class TodosFiltersComponent implements OnInit, OnDestroy {
   _active;

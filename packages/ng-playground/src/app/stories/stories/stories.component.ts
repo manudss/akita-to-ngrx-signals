@@ -7,9 +7,10 @@ import { createStory, Story } from '../state/story.model';
 import { StoriesService } from '../state/stories.service';
 
 @Component({
-  selector: 'app-stories',
-  templateUrl: './stories.component.html',
-  styleUrls: ['./stories.component.css']
+    selector: 'app-stories',
+    templateUrl: './stories.component.html',
+    styleUrls: ['./stories.component.css'],
+    standalone: false
 })
 export class StoriesComponent implements OnInit {
   form: UntypedFormGroup;

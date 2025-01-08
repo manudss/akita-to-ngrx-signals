@@ -6,8 +6,9 @@ import { WidgetsService } from './state/widgets.service';
 import { WidgetsQuery } from './state/widgets.query';
 
 @Component({
-  selector: 'app-widgets',
-  templateUrl: './widgets.component.html'
+    selector: 'app-widgets',
+    templateUrl: './widgets.component.html',
+    standalone: false
 })
 export class WidgetsComponent implements OnInit, OnDestroy {
   collection: DirtyCheckPlugin;

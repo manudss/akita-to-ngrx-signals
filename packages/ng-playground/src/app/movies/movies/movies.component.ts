@@ -9,9 +9,10 @@ import { Actor } from '../actors/state/actor.model';
 import { memo } from 'helpful-decorators';
 
 @Component({
-  selector: 'app-movies',
-  templateUrl: './movies.component.html',
-  styleUrls: ['./movies.component.css']
+    selector: 'app-movies',
+    templateUrl: './movies.component.html',
+    styleUrls: ['./movies.component.css'],
+    standalone: false
 })
 export class MoviesComponent implements OnInit {
   movies$: Observable<FullMovie[]>;

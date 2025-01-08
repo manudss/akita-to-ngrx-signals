@@ -6,8 +6,9 @@ import { PostsQuery, PostsService } from './state';
 
 @UntilDestroy()
 @Component({
-  templateUrl: './posts.component.html',
-  styleUrls: ['./posts.css'],
+    templateUrl: './posts.component.html',
+    styleUrls: ['./posts.css'],
+    standalone: false
 })
 export class PostsComponent implements OnInit {
   posts$ = this.postsQuery.selectAll();

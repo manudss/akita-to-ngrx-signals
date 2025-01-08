@@ -4,7 +4,8 @@ import { AuthService, Creds } from '../state/auth.service';
 import { Router } from '@angular/router';
 
 @Component({
-  templateUrl: './login.component.html'
+    templateUrl: './login.component.html',
+    standalone: false
 })
 export class LoginComponent implements OnInit {
   login: UntypedFormGroup;

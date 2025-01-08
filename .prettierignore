@@ -3,3 +3,6 @@
 /dist
 /coverage
 **/src/**/files
+
+/.nx/cache
+/.nx/workspace-data

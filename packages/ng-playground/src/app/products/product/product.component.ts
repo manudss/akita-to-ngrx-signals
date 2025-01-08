@@ -2,9 +2,10 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
 import { Product } from '../state/products.model';
 
 @Component({
-  selector: 'app-product',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: `./product.component.html`
+    selector: 'app-product',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    templateUrl: `./product.component.html`,
+    standalone: false
 })
 export class ProductComponent {
   @Input() product: Product;

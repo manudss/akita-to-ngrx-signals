@@ -6,9 +6,10 @@ import { Todo } from '../state/todo.model';
 
 @UntilDestroy()
 @Component({
-  selector: 'app-todo',
-  templateUrl: './todo.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-todo',
+    templateUrl: './todo.component.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class TodoComponent implements OnInit, OnDestroy {
   @Input()
