@@ -13,6 +13,8 @@ import { configKey, StoreConfigOptions, UpdatableStoreConfigOptions } from './st
 import { __stores__ } from './stores';
 import { commit, isTransactionInProcess } from './transaction';
 import { StoreCache, UpdateStateCallback } from './types';
+import { patchState, signalStore, withState } from '@ngrx/signals';
+import { getStore } from './runStoreAction';
 
 interface StoreSnapshot<S> {
   state: S;
@@ -44,11 +46,13 @@ interface StoreSnapshot<S> {
  *   }
  * }
  */
-export class Store<S = any> {
+export class Store<S extends object = any> {
   private store: BehaviorSubject<Readonly<StoreSnapshot<S>>>;
   private storeValue: S;
   private inTransaction = false;
   private _initialState: S;
+  #signalStore;
+
   protected cache: StoreCache = {
     active: new BehaviorSubject<boolean>(false),
     ttl: null,
@@ -108,7 +112,7 @@ export class Store<S = any> {
    *
    */
   getValue() {
-    return this.storeValue;
+    return getStore(this.#signalStore);
   }
 
   /**
@@ -178,8 +182,10 @@ export class Store<S = any> {
     if (isFunction(newState)) {
       const _newState = newState(this._value());
       this.storeValue = __DEV__ ? this.deepFreeze(_newState) : _newState;
+      patchState(this.#signalStore, () => _newState);
     } else {
       this.storeValue = newState;
+      patchState(this.#signalStore, () => newState);
     }
 
     if (!this.store) {
@@ -260,6 +266,7 @@ export class Store<S = any> {
   }
 
   // @internal
+
   akitaPreUpdate(_: Readonly<S>, nextState: Readonly<S>): S {
     return nextState;
   }
@@ -286,6 +293,9 @@ export class Store<S = any> {
 
   private onInit(initialState: S) {
     __stores__[this.storeName] = this;
+    this.#signalStore = signalStore(
+      withState<S>(initialState)
+    );
     this._setState(() => initialState);
     dispatchAdded(this.storeName);
     if (this.isResettable()) {
