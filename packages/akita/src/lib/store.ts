@@ -13,8 +13,7 @@ import { configKey, StoreConfigOptions, UpdatableStoreConfigOptions } from './st
 import { __stores__ } from './stores';
 import { commit, isTransactionInProcess } from './transaction';
 import { StoreCache, UpdateStateCallback } from './types';
-import { patchState, signalStore, withState } from '@ngrx/signals';
-import { getStore } from './runStoreAction';
+import { getState, patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 
 interface StoreSnapshot<S> {
   state: S;
@@ -51,7 +50,7 @@ export class Store<S extends object = any> {
   private storeValue: S;
   private inTransaction = false;
   private _initialState: S;
-  #signalStore;
+  private signalStore;
 
   protected cache: StoreCache = {
     active: new BehaviorSubject<boolean>(false),
@@ -111,8 +110,8 @@ export class Store<S extends object = any> {
    * @example middleware
    *
    */
-  getValue() {
-    return getStore(this.#signalStore);
+  getValue(): S {
+    return (this.signalStore?.getValue() as S) ?? ({} as S);
   }
 
   /**
@@ -140,7 +139,7 @@ export class Store<S extends object = any> {
 
   // @internal
   _value(): S {
-    return this.storeValue;
+    return (this.signalStore?.getValue() as S) ?? ({} as S);
   }
 
   // @internal
@@ -179,17 +178,19 @@ export class Store<S extends object = any> {
 
   // @internal
   _setState(newState: ((state: Readonly<S>) => S) | S, _dispatchAction = true) {
+
+    let stateToUpdate;
     if (isFunction(newState)) {
       const _newState = newState(this._value());
-      this.storeValue = __DEV__ ? this.deepFreeze(_newState) : _newState;
-      patchState(this.#signalStore, () => _newState);
+      stateToUpdate = __DEV__ ? this.deepFreeze(_newState) : _newState;
     } else {
-      this.storeValue = newState;
-      patchState(this.#signalStore, () => newState);
+      stateToUpdate = newState;
     }
 
+    this.signalStore.setStore( stateToUpdate );
+
     if (!this.store) {
-      this.store = new BehaviorSubject({ state: this.storeValue });
+      this.store = new BehaviorSubject({ state: stateToUpdate });
 
       if (isDev()) {
         this.store.subscribe(({ action }) => {
@@ -207,7 +208,7 @@ export class Store<S extends object = any> {
       return;
     }
 
-    this.dispatch(this.storeValue, _dispatchAction);
+    this.dispatch(stateToUpdate, _dispatchAction);
   }
 
   /**
@@ -293,15 +294,38 @@ export class Store<S extends object = any> {
 
   private onInit(initialState: S) {
     __stores__[this.storeName] = this;
-    this.#signalStore = signalStore(
-      withState<S>(initialState)
-    );
+    this.createSignalStores(initialState);
     this._setState(() => initialState);
+
+    // this._setState(() => initialState);
     dispatchAdded(this.storeName);
     if (this.isResettable()) {
       this._initialState = initialState;
     }
     isDev() && assertStoreHasName(this.storeName, this.constructor.name);
+  }
+
+  private createSignalStores(initialState: S) {
+    const newStore = signalStore(
+      {providedIn: null, protectedState: false},
+      withState<StoreSnapshot<S>>({state: initialState as S}),
+      withMethods((store) => ({
+        setStore(newState: S): void {
+          patchState(store, (curentState: StoreSnapshot<S>) => ({...curentState, state: {...newState} }));
+        },
+        next(newState: Partial<StoreSnapshot<S>>): void {
+          patchState(store, (curentState: StoreSnapshot<S>) => ({...curentState, ...newState }));
+        },
+        getValue(): S {
+          return this.getSate().state;
+        },
+        getSate(): StoreSnapshot<S> {
+          return getState<StoreSnapshot<S>>(store);
+        },
+      }))
+    );
+
+    this.signalStore = new newStore();
   }
 
   private dispatch(state: S, _dispatchAction = true) {

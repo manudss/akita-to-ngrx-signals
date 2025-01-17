@@ -8,6 +8,7 @@ import { arrayAdd } from '../lib/arrayAdd';
 
 interface State {
   counter: number;
+  newProperty?: boolean;
 }
 
 @StoreConfig({ name: 'count' })
@@ -162,6 +163,7 @@ describe('StateHistory', () => {
       };
     });
 
+
     expect(stateHistory.history).toEqual({
       past: [{ counter: 0 }, { counter: 1 }, { counter: 2 }],
       present: { counter: 3 },
@@ -240,6 +242,8 @@ describe('StateHistory', () => {
     expect(store.getValue()).toEqual({ counter: 5, newProperty: true });
 
     stateHistory1.undo();
+
+    console.log('updated state : ', store.getValue());
 
     expect(stateHistory1.history).toEqual({
       past: [],

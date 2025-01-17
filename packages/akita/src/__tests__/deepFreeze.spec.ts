@@ -69,10 +69,11 @@ describe('store with custom deepFreeze', () => {
     expect(complexStoreCustom.deepFreeze).toEqual(deepFreezeCustom);
   });
 
-  it('should not freeze all properties', () => {
+  it('should freeze all properties', () => {
+    console.log('complexStoreCustom._value()', complexStoreCustom._value(), complexStoreCustom._value().specialObject);
     expect(Object.isFrozen(complexStoreCustom._value().propertyNumber)).toBeTruthy();
     expect(Object.isFrozen(complexStoreCustom._value().propertyString)).toBeTruthy();
-    expect(Object.isFrozen(complexStoreCustom._value().specialObject)).toBeFalsy();
+    expect(Object.isFrozen(complexStoreCustom._value().specialObject)).toBeTruthy(); // With signals special Objaect is now freeze too.
     expect(Object.isFrozen(complexStoreCustom._value().specialObject.specialNumber)).toBeTruthy();
     expect(Object.isFrozen(complexStoreCustom._value().specialObject.specialString)).toBeTruthy();
   });
