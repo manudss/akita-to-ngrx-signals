@@ -243,7 +243,6 @@ describe('StateHistory', () => {
 
     stateHistory1.undo();
 
-    console.log('updated state : ', store.getValue());
 
     expect(stateHistory1.history).toEqual({
       past: [],

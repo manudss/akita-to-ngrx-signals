@@ -1,5 +1,5 @@
-import { BehaviorSubject, distinctUntilChanged, map, Observable } from 'rxjs';
-import { currentAction, resetCustomAction, setAction, StoreSnapshotAction } from './actions';
+import { BehaviorSubject, distinctUntilChanged, map, Observable, window } from 'rxjs';
+import { action, currentAction, resetCustomAction, setAction, StoreSnapshotAction } from './actions';
 import { getAkitaConfig, getGlobalProducerFn } from './config';
 import { deepFreeze } from './deepFreeze';
 import { dispatchAdded, dispatchDeleted, dispatchUpdate } from './dispatchers';
@@ -14,6 +14,9 @@ import { __stores__ } from './stores';
 import { commit, isTransactionInProcess } from './transaction';
 import { StoreCache, UpdateStateCallback } from './types';
 import { getState, patchState, signalStore, withMethods, withState } from '@ngrx/signals';
+import { initialState } from '../__tests__/setup';
+import { state } from '@angular/animations';
+import { error } from 'ng-packagr/lib/utils/log';
 
 interface StoreSnapshot<S> {
   state: S;
@@ -46,11 +49,14 @@ interface StoreSnapshot<S> {
  * }
  */
 export class Store<S extends object = any> {
+  get signalStore() {
+    return this._signalStore;
+  }
   private store: BehaviorSubject<Readonly<StoreSnapshot<S>>>;
   private storeValue: S;
   private inTransaction = false;
   private _initialState: S;
-  private signalStore;
+  private _signalStore; // internal
 
   protected cache: StoreCache = {
     active: new BehaviorSubject<boolean>(false),
@@ -111,7 +117,7 @@ export class Store<S extends object = any> {
    *
    */
   getValue(): S {
-    return (this.signalStore?.getValue() as S) ?? ({} as S);
+    return (this._signalStore?.getValue() as S) ?? ({} as S);
   }
 
   /**
@@ -139,7 +145,7 @@ export class Store<S extends object = any> {
 
   // @internal
   _value(): S {
-    return (this.signalStore?.getValue() as S) ?? ({} as S);
+    return (this._signalStore?.getValue() as S) ?? ({} as S);
   }
 
   // @internal
@@ -187,21 +193,9 @@ export class Store<S extends object = any> {
       stateToUpdate = newState;
     }
 
-    this.signalStore.setStore( stateToUpdate );
+    this._signalStore.setStore( stateToUpdate );
 
-    if (!this.store) {
-      this.store = new BehaviorSubject({ state: stateToUpdate });
 
-      if (isDev()) {
-        this.store.subscribe(({ action }) => {
-          if (action) {
-            dispatchUpdate(this.storeName, action);
-          }
-        });
-      }
-
-      return;
-    }
 
     if (isTransactionInProcess()) {
       this.handleTransaction();
@@ -295,9 +289,19 @@ export class Store<S extends object = any> {
   private onInit(initialState: S) {
     __stores__[this.storeName] = this;
     this.createSignalStores(initialState);
-    this._setState(() => initialState);
 
-    // this._setState(() => initialState);
+    if (!this.store) {
+      this.store = new BehaviorSubject({ state: initialState });
+
+      if (isDev()) {
+        this.store.subscribe(({ action }) => {
+          if (action) {
+            dispatchUpdate(this.storeName, action);
+          }
+        });
+      }
+    }
+
     dispatchAdded(this.storeName);
     if (this.isResettable()) {
       this._initialState = initialState;
@@ -322,10 +326,11 @@ export class Store<S extends object = any> {
         getSate(): StoreSnapshot<S> {
           return getState<StoreSnapshot<S>>(store);
         },
-      }))
+      })),
+      ...this.withAdditionalSignalStoreConfig()
     );
 
-    this.signalStore = new newStore();
+    this._signalStore = new newStore();
   }
 
   private dispatch(state: S, _dispatchAction = true) {
@@ -362,5 +367,9 @@ export class Store<S extends object = any> {
 
   private getCacheTTL() {
     return (this.cacheConfig && this.cacheConfig.ttl) || getAkitaConfig().ttl;
+  }
+
+  protected withAdditionalSignalStoreConfig(): any[] {
+    return [];
   }
 }

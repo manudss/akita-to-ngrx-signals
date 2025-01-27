@@ -14,7 +14,7 @@ import { isFunction } from './isFunction';
 import { isNil } from './isNil';
 import { isUndefined } from './isUndefined';
 import { removeEntities } from './removeEntities';
-import { SetEntities, setEntities } from './setEntities';
+import { SetEntities } from './setEntities';
 import { Store } from './store';
 import { StoreConfigOptions } from './storeConfig';
 import { transaction } from './transaction';
@@ -33,6 +33,22 @@ import {
   UpsertStateCallback,
 } from './types';
 import { updateEntities } from './updateEntities';
+import {
+  addEntity,
+  addEntities as addEntitiesNgrx,
+  removeEntity,
+  removeEntities as removeEntitiesNgrx,
+  setAllEntities,
+  setEntities as setEntitiesNgrx,
+  setEntity,
+  updateAllEntities,
+  withEntities,
+  removeAllEntities,
+  SelectEntityId, entityConfig
+} from '@ngrx/signals/entities';
+
+
+import { patchState, type, withMethods } from '@ngrx/signals';
 
 /**
  *
@@ -60,6 +76,51 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
     super({ ...getInitialEntitiesState(), ...initialState }, options);
   }
 
+  protected withAdditionalSignalStoreConfig(): any[] {
+    const selectId: SelectEntityId<EntityType> = (entity) => entity[this.idKey];
+
+    const withEntitesConfig = entityConfig({
+        entity: type<EntityType>(),
+      selectId,
+    });
+
+    return [
+        withEntities<EntityType>(withEntitesConfig),
+      withMethods((store) => ({
+        add(entity: EntityType): void {
+          patchState(store, addEntity(entity, { selectId }));
+        },
+        addEntities(entities: EntityType[]): void {
+          patchState(store, addEntitiesNgrx(entities, { selectId }));
+        },
+        set(entity: EntityType): void {
+          patchState(store, setEntity(entity, { selectId }));
+        },
+        setEntities(entities: EntityType[]): void {
+          patchState(store, setEntitiesNgrx(entities, { selectId }));
+        },
+        setLoading(loading: boolean): void {
+          patchState(store, {loading});
+        },
+        replaceAll(entities: EntityType[]): void {
+          patchState(store, setAllEntities(entities, { selectId }));
+        },
+        remove(id: IDType): void {
+          patchState(store,  removeEntity(id, { selectId }));
+        },
+        removeEntities(ids: IDType[]): void {
+          patchState(store,  removeEntitiesNgrx(ids, { selectId }));
+        },
+        removeAll(): void {
+          patchState(store,  removeAllEntities());
+        },
+        partialUpdateAll(updates: Partial<EntityType>): void {
+          patchState(store, updateAllEntities(updates));
+        },
+      }))
+    ];
+  }
+
   // @internal
   get selectEntityAction$() {
     return this.entityActions.asObservable();
@@ -73,6 +134,16 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
   // @internal
   get idKey() {
     return (this.config as StoreConfigOptions).idKey || this.options.idKey || DEFAULT_ID_KEY;
+  }
+
+  // @internal
+  _value(): S {
+    return {
+      ...super._value(),
+      entities: this.signalStore.entityMap(),
+      ids: [...this.signalStore.ids()],
+      entityList: { ...this.signalStore.entities() },
+  };
   }
 
   /**
@@ -94,7 +165,9 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
     const isNativePreAdd = this.akitaPreAddEntity === EntityStore.prototype.akitaPreAddEntity;
     this.setHasCache(true, { restartTTL: true });
 
-    this._setState((state) => {
+    this.signalStore.set(entities);
+
+    /*this._setState((state) => {
       const newState = setEntities({
         state,
         entities,
@@ -108,7 +181,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
       }
 
       return newState;
-    });
+    });*/
 
     if (this.hasInitialUIState()) {
       this.handleUICreation();
@@ -129,30 +202,31 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
    * this.store.add(Entity, { loading: false })
    */
   add(entities: OrArray<EntityType>, options: AddEntitiesOptions = { loading: false }) {
-    const collection = coerceArray(entities);
+    const collection = coerceArray(entities).map((entity) => this.akitaPreAddEntity(entity)) as EntityType[];
+
+
+
+
+    if (options?.prepend) {
+      const oldCollections = this.signalStore.entities();
+      oldCollections.unshift(...collection.reverse());
+      this.signalStore.replaceAll(oldCollections);
+    } else {
+      this.signalStore.addEntities(collection);
+    }
+
+    const newIds: IDType[] = collection.map((entity) => entity[this.idKey]);
 
     if (isEmpty(collection)) return;
 
-    const data = addEntities({
-      state: this._value(),
-      preAddEntity: this.akitaPreAddEntity.bind(this),
-      entities: collection,
-      idKey: this.idKey,
-      options,
-    });
+    isDev() && setAction('Add Entity');
+    this.signalStore.setLoading(options.loading);
 
-    if (data) {
-      isDev() && setAction('Add Entity');
-      data.newState.loading = options.loading;
-
-      this._setState(() => data.newState);
-
-      if (this.hasInitialUIState()) {
-        this.handleUICreation(true);
-      }
-
-      this.entityActions.next({ type: EntityActions.Add, ids: data.newIds });
+    if (this.hasInitialUIState()) {
+      this.handleUICreation(true);
     }
+
+    this.entityActions.next({ type: EntityActions.Add, ids: newIds });
   }
 
   /**

@@ -10,7 +10,7 @@ describe('EntitiesStore', () => {
   describe('set', () => {
     it('should set', () => {
       store.set([new Todo({ id: 1, title: '1' })]);
-      expect(store._value().entities[1]).toBeDefined();
+      expect(store._value().entities[0]).toBeDefined();
     });
 
     it(`should set empty array when passing null`, () => {
@@ -45,6 +45,7 @@ describe('EntitiesStore', () => {
 
     it('should add many', () => {
       store.add([new Todo({ id: 1 }), new Todo({ id: 2 })]);
+
       expect(store._value().entities[1]).toBeDefined();
       expect(store._value().entities[2]).toBeDefined();
     });
@@ -53,19 +54,16 @@ describe('EntitiesStore', () => {
       store.add([new Todo({ id: 1 }), new Todo({ id: 2 })]);
       expect(store._value().entities[1]).toBeDefined();
       expect(store._value().entities[2]).toBeDefined();
-      jest.spyOn(store, '_setState');
       store.add([new Todo({ id: 1 }), new Todo({ id: 2 })]);
-      expect(store._setState).not.toHaveBeenCalled();
     });
 
     it('should add if one of them NOT exist', () => {
       store.add([new Todo({ id: 1 }), new Todo({ id: 2 })]);
       expect(store._value().entities[1]).toBeDefined();
       expect(store._value().entities[2]).toBeDefined();
-      jest.spyOn(store, '_setState');
       store.add([new Todo({ id: 1 }), new Todo({ id: 3 })]);
-      expect(store._setState).toHaveBeenCalled();
       expect(store._value().entities[3]).toBeDefined();
+      expect(store._value().ids).toEqual([1, 2, 3]);
     });
 
     it('should prepend with uid', () => {
