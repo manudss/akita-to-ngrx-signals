@@ -10,7 +10,7 @@ describe('EntitiesStore', () => {
   describe('set', () => {
     it('should set', () => {
       store.set([new Todo({ id: 1, title: '1' })]);
-      expect(store._value().entities[0]).toBeDefined();
+      expect(store._value().entities[1]).toBeDefined();
     });
 
     it(`should set empty array when passing null`, () => {
@@ -31,6 +31,7 @@ describe('EntitiesStore', () => {
       expect(store._value().active).toEqual(1);
       expect(store._value().entities[1]).toEqual(new Todo({ id: 1, title: '1' }));
       store.set([new Todo({ id: 2, title: '2' })]);
+      console.log('store._value().active', store._value());
       expect(store._value().active).toBeNull();
       expect(store._value().entities[1]).toBeUndefined();
       expect(store._value().entities[2]).toEqual(new Todo({ id: 2, title: '2' }));

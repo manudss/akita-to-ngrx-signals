@@ -1,5 +1,5 @@
-import { BehaviorSubject, distinctUntilChanged, map, Observable, window } from 'rxjs';
-import { action, currentAction, resetCustomAction, setAction, StoreSnapshotAction } from './actions';
+import { BehaviorSubject, distinctUntilChanged, map, Observable } from 'rxjs';
+import { currentAction, resetCustomAction, setAction, StoreSnapshotAction } from './actions';
 import { getAkitaConfig, getGlobalProducerFn } from './config';
 import { deepFreeze } from './deepFreeze';
 import { dispatchAdded, dispatchDeleted, dispatchUpdate } from './dispatchers';
@@ -14,14 +14,13 @@ import { __stores__ } from './stores';
 import { commit, isTransactionInProcess } from './transaction';
 import { StoreCache, UpdateStateCallback } from './types';
 import { getState, patchState, signalStore, withMethods, withState } from '@ngrx/signals';
-import { initialState } from '../__tests__/setup';
-import { state } from '@angular/animations';
-import { error } from 'ng-packagr/lib/utils/log';
 
 interface StoreSnapshot<S> {
   state: S;
   action?: StoreSnapshotAction;
 }
+
+export type SignalStoreInstance = any;
 
 /**
  *
@@ -49,14 +48,13 @@ interface StoreSnapshot<S> {
  * }
  */
 export class Store<S extends object = any> {
-  get signalStore() {
+  get signalStore(): SignalStoreInstance {
     return this._signalStore;
   }
   private store: BehaviorSubject<Readonly<StoreSnapshot<S>>>;
-  private storeValue: S;
   private inTransaction = false;
   private _initialState: S;
-  private _signalStore; // internal
+  private _signalStore: SignalStoreInstance; // internal
 
   protected cache: StoreCache = {
     active: new BehaviorSubject<boolean>(false),
@@ -117,7 +115,7 @@ export class Store<S extends object = any> {
    *
    */
   getValue(): S {
-    return (this._signalStore?.getValue() as S) ?? ({} as S);
+    return this._value();
   }
 
   /**
@@ -145,7 +143,7 @@ export class Store<S extends object = any> {
 
   // @internal
   _value(): S {
-    return (this._signalStore?.getValue() as S) ?? ({} as S);
+    return this._signalStore ? this._signalStore.__getValue() as S : {} as S;
   }
 
   // @internal
@@ -184,8 +182,7 @@ export class Store<S extends object = any> {
 
   // @internal
   _setState(newState: ((state: Readonly<S>) => S) | S, _dispatchAction = true) {
-
-    let stateToUpdate;
+    let stateToUpdate: S;
     if (isFunction(newState)) {
       const _newState = newState(this._value());
       stateToUpdate = __DEV__ ? this.deepFreeze(_newState) : _newState;
@@ -193,16 +190,15 @@ export class Store<S extends object = any> {
       stateToUpdate = newState;
     }
 
-    this._signalStore.setStore( stateToUpdate );
-
-
+    // Update the signal store (source of truth)
+    this._signalStore.__setStore(stateToUpdate);
 
     if (isTransactionInProcess()) {
       this.handleTransaction();
       return;
     }
 
-    this.dispatch(stateToUpdate, _dispatchAction);
+    this.dispatch(this._value(), _dispatchAction);
   }
 
   /**
@@ -311,24 +307,19 @@ export class Store<S extends object = any> {
 
   private createSignalStores(initialState: S) {
     const newStore = signalStore(
-      {providedIn: null, protectedState: false},
-      withState<StoreSnapshot<S>>({state: initialState as S}),
+      { providedIn: null, protectedState: false },
+      withState<{ __state__: S }>({ __state__: initialState }),
       withMethods((store) => ({
-        setStore(newState: S): void {
-          patchState(store, (curentState: StoreSnapshot<S>) => ({...curentState, state: {...newState} }));
+        __setStore(newState: S): void {
+          patchState(store, { __state__: newState } as any);
         },
-        next(newState: Partial<StoreSnapshot<S>>): void {
-          patchState(store, (curentState: StoreSnapshot<S>) => ({...curentState, ...newState }));
-        },
-        getValue(): S {
-          return this.getSate().state;
-        },
-        getSate(): StoreSnapshot<S> {
-          return getState<StoreSnapshot<S>>(store);
+        __getValue(): S {
+          return getState(store).__state__ as S;
         },
       })),
       ...this.withAdditionalSignalStoreConfig()
     );
+
 
     this._signalStore = new newStore();
   }

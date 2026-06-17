@@ -6,7 +6,8 @@ export default {
   preset: '../../jest.preset.js',
   moduleNameMapper: {
     // eslint-disable-next-line @typescript-eslint/naming-convention
-    '^@ngrx/signals$': '@local-tests/ngrx-signals',
+    '^@ngrx/signals/entities$': '<rootDir>/../../packages/ngrx-signals/entities/index.ts',
+    '^@ngrx/signals$': '<rootDir>/../../packages/ngrx-signals/src/index.ts',
   },
   globals: {
     'ts-jest': {

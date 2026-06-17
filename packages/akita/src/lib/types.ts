@@ -11,6 +11,7 @@ export interface EntityState<E = any, IDType = any> {
   ids?: IDType[];
   loading?: boolean;
   error?: any;
+  active?: IDType | IDType[] | null;
   [key: string]: any;
 }
 

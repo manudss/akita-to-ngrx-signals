@@ -14,7 +14,7 @@ import { isFunction } from './isFunction';
 import { isNil } from './isNil';
 import { isUndefined } from './isUndefined';
 import { removeEntities } from './removeEntities';
-import { SetEntities } from './setEntities';
+import { setEntities, SetEntities } from './setEntities';
 import { Store } from './store';
 import { StoreConfigOptions } from './storeConfig';
 import { transaction } from './transaction';
@@ -39,16 +39,15 @@ import {
   removeEntity,
   removeEntities as removeEntitiesNgrx,
   setAllEntities,
-  setEntities as setEntitiesNgrx,
   setEntity,
-  updateAllEntities,
+  updateEntity,
   withEntities,
   removeAllEntities,
   SelectEntityId, entityConfig
 } from '@ngrx/signals/entities';
 
-
 import { patchState, type, withMethods } from '@ngrx/signals';
+import { entitiesToArray } from './entitiesToArray';
 
 /**
  *
@@ -79,43 +78,46 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
   protected withAdditionalSignalStoreConfig(): any[] {
     const selectId: SelectEntityId<EntityType> = (entity) => entity[this.idKey];
 
-    const withEntitesConfig = entityConfig({
-        entity: type<EntityType>(),
+    const withEntitiesConfig = entityConfig({
+      entity: type<EntityType>(),
       selectId,
     });
 
     return [
-        withEntities<EntityType>(withEntitesConfig),
+      withEntities<EntityType>(withEntitiesConfig),
       withMethods((store) => ({
-        add(entity: EntityType): void {
+        __addEntity(entity: EntityType): void {
           patchState(store, addEntity(entity, { selectId }));
         },
-        addEntities(entities: EntityType[]): void {
+        __addEntities(entities: EntityType[]): void {
           patchState(store, addEntitiesNgrx(entities, { selectId }));
         },
-        set(entity: EntityType): void {
+        __setEntity(entity: EntityType): void {
           patchState(store, setEntity(entity, { selectId }));
         },
-        setEntities(entities: EntityType[]): void {
-          patchState(store, setEntitiesNgrx(entities, { selectId }));
-        },
-        setLoading(loading: boolean): void {
-          patchState(store, {loading});
-        },
-        replaceAll(entities: EntityType[]): void {
+        __replaceAll(entities: EntityType[]): void {
           patchState(store, setAllEntities(entities, { selectId }));
         },
-        remove(id: IDType): void {
-          patchState(store,  removeEntity(id, { selectId }));
+        __removeEntity(id: IDType): void {
+          patchState(store, removeEntity(id as any));
         },
-        removeEntities(ids: IDType[]): void {
-          patchState(store,  removeEntitiesNgrx(ids, { selectId }));
+        __removeEntities(ids: IDType[]): void {
+          patchState(store, removeEntitiesNgrx(ids as any[]));
         },
-        removeAll(): void {
-          patchState(store,  removeAllEntities());
+        __removeAll(): void {
+          patchState(store, removeAllEntities());
         },
-        partialUpdateAll(updates: Partial<EntityType>): void {
-          patchState(store, updateAllEntities(updates));
+        __updateEntity(id: IDType, changes: Partial<EntityType>): void {
+          patchState(store, updateEntity({ id: id as any, changes: changes as any }));
+        },
+        __getEntityMap(): Record<string, EntityType> {
+          return (store as any).entityMap() ?? {};
+        },
+        __getIds(): IDType[] {
+          return [...((store as any).ids() ?? [])];
+        },
+        __getEntitiesArray(): EntityType[] {
+          return [...((store as any).entities() ?? [])];
         },
       }))
     ];
@@ -138,12 +140,9 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
 
   // @internal
   _value(): S {
-    return {
-      ...super._value(),
-      entities: this.signalStore.entityMap(),
-      ids: [...this.signalStore.ids()],
-      entityList: { ...this.signalStore.entities() },
-  };
+    // Read from the base state (__state__) which preserves object references
+    // The ngrx signal store entities are a mirror used for signal-based access
+    return super._value();
   }
 
   /**
@@ -165,23 +164,27 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
     const isNativePreAdd = this.akitaPreAddEntity === EntityStore.prototype.akitaPreAddEntity;
     this.setHasCache(true, { restartTTL: true });
 
-    this.signalStore.set(entities);
+    const newState = setEntities<EntityState, EntityType>({
+      state: this._value(),
+      entities,
+      idKey: this.idKey,
+      preAddEntity: this.akitaPreAddEntity.bind(this),
+      isNativePreAdd,
+    });
 
-    /*this._setState((state) => {
-      const newState = setEntities({
-        state,
-        entities,
-        idKey: this.idKey,
-        preAddEntity: this.akitaPreAddEntity.bind(this),
-        isNativePreAdd,
-      });
+    // Set active
+    const activeId = isUndefined(options.activeId) === false ? options.activeId : newState.active;
 
-      if (isUndefined(options.activeId) === false) {
-        (newState as any).active = options.activeId;
-      }
+    // Update base state with new entities, ids, and active
+    this._setState((state) => ({
+      ...state,
+      entities: newState.entities,
+      ids: newState.ids,
+      active: activeId,
+    }));
 
-      return newState;
-    });*/
+    // Sync to signal store
+    this._syncEntitiesToSignalStore();
 
     if (this.hasInitialUIState()) {
       this.handleUICreation();
@@ -204,29 +207,58 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
   add(entities: OrArray<EntityType>, options: AddEntitiesOptions = { loading: false }) {
     const collection = coerceArray(entities).map((entity) => this.akitaPreAddEntity(entity)) as EntityType[];
 
-
-
-
-    if (options?.prepend) {
-      const oldCollections = this.signalStore.entities();
-      oldCollections.unshift(...collection.reverse());
-      this.signalStore.replaceAll(oldCollections);
-    } else {
-      this.signalStore.addEntities(collection);
-    }
-
-    const newIds: IDType[] = collection.map((entity) => entity[this.idKey]);
-
     if (isEmpty(collection)) return;
 
+    // Filter out entities that already exist
+    const existingIds = this.ids;
+    const newEntities = collection.filter((entity) => !existingIds.includes(entity[this.idKey]));
+    if (isEmpty(newEntities)) return;
+
     isDev() && setAction('Add Entity');
-    this.signalStore.setLoading(options.loading);
+
+    if (options?.prepend) {
+      // Build new ids and entities with prepend order
+      const newIds = newEntities.map((e) => e[this.idKey]).reverse();
+      const newEntitiesMap = {};
+      for (const entity of newEntities) {
+        newEntitiesMap[entity[this.idKey]] = entity;
+      }
+      this._setState((state) => ({
+        ...state,
+        ids: [...newIds, ...state.ids],
+        entities: {
+          ...state.entities,
+          ...newEntitiesMap,
+        },
+        loading: options.loading,
+      }));
+    } else {
+      const newIds = newEntities.map((e) => e[this.idKey]);
+      const newEntitiesMap = {};
+      for (const entity of newEntities) {
+        newEntitiesMap[entity[this.idKey]] = entity;
+      }
+      this._setState((state) => ({
+        ...state,
+        ids: [...state.ids, ...newIds],
+        entities: {
+          ...state.entities,
+          ...newEntitiesMap,
+        },
+        loading: options.loading,
+      }));
+    }
+
+    // Sync to signal store
+    this._syncEntitiesToSignalStore();
+
+    const addedIds: IDType[] = newEntities.map((entity) => entity[this.idKey]);
 
     if (this.hasInitialUIState()) {
       this.handleUICreation(true);
     }
 
-    this.entityActions.next({ type: EntityActions.Add, ids: newIds });
+    this.entityActions.next({ type: EntityActions.Add, ids: addedIds });
   }
 
   /**
@@ -298,6 +330,10 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         },
       })
     );
+
+    // Always sync entities to signal store after entity updates
+    // so that the signal store entity map reflects the latest state
+    this._syncEntitiesToSignalStore();
 
     if (entityIdChanged) {
       this.entityIdChanges.next({ ...entityIdChanged, pending: false });
@@ -416,6 +452,9 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
       loading: !!options.loading,
     }));
 
+    // Sync to signal store
+    this._syncEntitiesToSignalStore();
+
     updatedIds.length && this.entityActions.next({ type: EntityActions.Update, ids: updatedIds });
     addedIds.length && this.entityActions.next({ type: EntityActions.Add, ids: addedIds });
     if (addedIds.length && this.hasUIStore()) {
@@ -448,6 +487,9 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         ...replaced,
       },
     }));
+
+    // Sync to signal store
+    this._syncEntitiesToSignalStore();
   }
 
   /**
@@ -472,6 +514,9 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
       },
       ids,
     }));
+
+    // Sync to signal store - reorder entities
+    this._syncEntitiesToSignalStore();
   }
 
   /**
@@ -507,6 +552,9 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
 
     isDev() && setAction('Remove Entity', ids);
     this._setState((state: StateWithActive<S>) => removeEntities({ state, ids }));
+
+    // Sync to signal store
+    this._syncEntitiesToSignalStore();
 
     if (!idPassed) {
       this.setHasCache(false);
@@ -697,6 +745,18 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         active: ids,
       };
     });
+  }
+
+  /**
+   * Sync the entities from the base state (__state__) to the ngrx signal store entities.
+   * Called after _setState updates that modify entities/ids in the base state.
+   */
+  protected _syncEntitiesToSignalStore() {
+    const currentState = super._value(); // get base state without entity overlay
+    if (currentState && currentState.entities && currentState.ids) {
+      const entityArray = entitiesToArray(currentState, {});
+      this.signalStore.__replaceAll(entityArray);
+    }
   }
 
   private handleUICreation(add = false) {

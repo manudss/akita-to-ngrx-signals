@@ -113,10 +113,8 @@ class UserStore extends Store<User> {
 
 const userStore = new UserStore();
 
-// Class support was not availables with ngrx signals
-xdescribe('With Class', () => {
+describe('With Class', () => {
   it('should support class', () => {
-    console.log('Value : ' + userStore._value());
     expect(userStore._value().firstName).toEqual('');
     expect(userStore._value().lastName).toEqual('');
     expect(userStore._value().name).toEqual(' ');
@@ -124,7 +122,6 @@ xdescribe('With Class', () => {
 
   it('should support updates', () => {
     userStore.update({ firstName: 'Netanel', lastName: 'Basal' });
-    // expect(userStore._value() instanceof User).toBeTruthy();
     expect(userStore._value()).toEqual(expect.any(User));
     expect(userStore._value().name).toEqual('Netanel Basal');
   });

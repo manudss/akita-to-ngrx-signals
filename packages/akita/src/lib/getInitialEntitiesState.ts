@@ -6,5 +6,5 @@ export const getInitialEntitiesState = () =>
     entities: {},
     ids: [],
     loading: true,
-    error: null
+    error: null,
   } as EntityState);
