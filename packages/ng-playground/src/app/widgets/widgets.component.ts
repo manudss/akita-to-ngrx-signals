@@ -28,7 +28,7 @@ export class WidgetsComponent implements OnInit, OnDestroy {
     }
     this.dashoboardName$ = this.widgetsQuery.select(state => state.name);
     this.widgets$ = this.widgetsQuery.selectAll();
-    this.activeWidgets$ = this.widgetsQuery.selectActive();
+    this.activeWidgets$ = this.widgetsQuery.selectActive() as Observable<Widget[]>;
     this.collection = new DirtyCheckPlugin(this.widgetsQuery, {
       watchProperty: 'entities'
     }).setHead();

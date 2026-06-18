@@ -306,7 +306,7 @@ export class Store<S extends object = any> {
   }
 
   private createSignalStores(initialState: S) {
-    const newStore = signalStore(
+    const storeArgs: unknown[] = [
       { providedIn: null, protectedState: false },
       withState<{ __state__: S }>({ __state__: initialState }),
       withMethods((store) => ({
@@ -314,11 +314,12 @@ export class Store<S extends object = any> {
           patchState(store, { __state__: newState } as any);
         },
         __getValue(): S {
-          return getState(store).__state__ as S;
+          return (getState(store) as { __state__: S }).__state__;
         },
       })),
-      ...this.withAdditionalSignalStoreConfig()
-    );
+      ...this.withAdditionalSignalStoreConfig(),
+    ];
+    const newStore = (signalStore as Function).apply(null, storeArgs);
 
 
     this._signalStore = new newStore();

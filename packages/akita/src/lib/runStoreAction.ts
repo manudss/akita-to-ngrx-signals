@@ -38,7 +38,7 @@ const EntityStoreActionMapping = {
  * Get a {@link Store} from the global store registry.
  * @param storeClass The {@link Store} class of the instance to be returned.
  */
-export function getStore<TStore extends Store<S>, S = TStore extends Store<infer T> ? T : never>(storeClass: Constructor<TStore>): TStore {
+export function getStore<TStore extends Store<S>, S extends object = TStore extends Store<infer T> ? T : never>(storeClass: Constructor<TStore>): TStore {
   return getStoreByName<TStore, S>(storeClass[configKey]['storeName']);
 }
 
@@ -46,7 +46,7 @@ export function getStore<TStore extends Store<S>, S = TStore extends Store<infer
  * Get a {@link Store} from the global store registry.
  * @param storeName The {@link Store} name of the instance to be returned.
  */
-export function getStoreByName<TStore extends Store<S>, S = TStore extends Store<infer T> ? T : never>(storeName: string): TStore {
+export function getStoreByName<TStore extends Store<S>, S extends object = TStore extends Store<infer T> ? T : never>(storeName: string): TStore {
   const store = __stores__[storeName] as TStore;
 
   if (isNil(store)) {
@@ -82,12 +82,12 @@ export function getEntityStoreByName<TEntityStore extends EntityStore<S>, S exte
  *  runStoreAction(BooksStore, StoreAction.Update, update => update({ filter: 'COMPLETE' }));
  *
  */
-export function runStoreAction<TStore extends Store<S>, S = TStore extends Store<infer T> ? T : any>(
+export function runStoreAction<TStore extends Store<S>, S extends object = TStore extends Store<infer T> ? T : any>(
   storeClassOrName: Constructor<TStore> | string,
   action: StoreAction.Update,
   operation: (operator: TStore['update']) => void
 );
-export function runStoreAction<TStore extends Store<S>, S = TStore extends Store<infer T> ? T : any>(
+export function runStoreAction<TStore extends Store<S>, S extends object = TStore extends Store<infer T> ? T : any>(
   storeClassOrName: Constructor<TStore> | string,
   action: StoreAction,
   operation: (operator: TStore[keyof TStore] & Function) => void

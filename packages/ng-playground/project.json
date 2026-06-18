@@ -55,10 +55,10 @@
       "executor": "@angular-devkit/build-angular:dev-server",
       "configurations": {
         "production": {
-          "browserTarget": "ng-playground:build:production"
+          "buildTarget": "ng-playground:build:production"
         },
         "development": {
-          "browserTarget": "ng-playground:build:development"
+          "buildTarget": "ng-playground:build:development"
         }
       },
       "defaultConfiguration": "development"
@@ -66,7 +66,7 @@
     "extract-i18n": {
       "executor": "@angular-devkit/build-angular:extract-i18n",
       "options": {
-        "browserTarget": "ng-playground:build"
+        "buildTarget": "ng-playground:build"
       }
     },
     "lint": {

@@ -42,9 +42,9 @@ export function patchState<State extends object>(
         freezeInDevMode({
           ...nextState,
           ...(typeof updater === 'function' ? updater(nextState) : updater),
-        }),
+        }) as State,
       currentState
-    )
+    ) as State
   );
 
   notifyWatchers(stateSource);

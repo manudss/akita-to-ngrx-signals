@@ -2,9 +2,9 @@ import { Injectable } from '@angular/core';
 import { Widget } from './widget.model';
 import { EntityState, EntityStore, StoreConfig, MultiActiveState } from '@datorama/akita';
 
-export interface WidgetsState extends EntityState<Widget>, MultiActiveState {
+export type WidgetsState = EntityState<Widget> & MultiActiveState & {
   name: string;
-}
+};
 
 const initState = {
   name: 'Akita widgets',

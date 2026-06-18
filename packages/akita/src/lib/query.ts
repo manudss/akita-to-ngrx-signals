@@ -8,7 +8,7 @@ import { Store } from './store';
 import { __queries__ } from './stores';
 import { ReturnTypes } from './types';
 
-export class Query<S> {
+export class Query<S extends object> {
   // @internal
   __store__: Store<S>;
 

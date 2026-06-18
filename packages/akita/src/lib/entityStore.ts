@@ -317,7 +317,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         };
 
     this._setState((state) =>
-      updateEntities({
+      updateEntities<S, EntityType>({
         idKey: this.idKey,
         ids,
         preUpdateEntity: this.akitaPreUpdateEntity.bind(this),
