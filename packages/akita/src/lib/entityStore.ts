@@ -180,6 +180,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
       ...state,
       entities: newState.entities,
       ids: newState.ids,
+      loading: newState.loading,
       active: activeId,
     }));
 

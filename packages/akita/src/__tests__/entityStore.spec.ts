@@ -36,6 +36,12 @@ describe('EntitiesStore', () => {
       expect(store._value().entities[1]).toBeUndefined();
       expect(store._value().entities[2]).toEqual(new Todo({ id: 2, title: '2' }));
     });
+
+    it('should set loading to false after set', () => {
+      expect(store._value().loading).toBe(true);
+      store.set([new Todo({ id: 1, title: '1' })]);
+      expect(store._value().loading).toBe(false);
+    });
   });
 
   describe('add', () => {
