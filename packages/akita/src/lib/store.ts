@@ -23,6 +23,13 @@ interface StoreSnapshot<S> {
 export type SignalStoreInstance = any;
 
 /**
+ * Flag to prevent infinite sync loops between Akita and Signal Store.
+ * When true, signal store changes originated from Akita and should NOT
+ * be dispatched back to the BehaviorSubject.
+ */
+let _isUpdatingFromAkita = false;
+
+/**
  *
  * Store for managing any type of data
  *
@@ -190,8 +197,14 @@ export class Store<S extends object = any> {
       stateToUpdate = newState;
     }
 
-    // Update the signal store (source of truth)
-    this._signalStore.__setStore(stateToUpdate);
+    // Set flag to prevent the signal store watcher from re-dispatching
+    _isUpdatingFromAkita = true;
+    try {
+      // Update the signal store (source of truth)
+      this._signalStore.__setStore(stateToUpdate);
+    } finally {
+      _isUpdatingFromAkita = false;
+    }
 
     if (isTransactionInProcess()) {
       this.handleTransaction();
@@ -316,13 +329,46 @@ export class Store<S extends object = any> {
         __getValue(): S {
           return (getState(store) as { __state__: S }).__state__;
         },
+        __patchStore(partial: Partial<S>): void {
+          const current = (getState(store) as { __state__: S }).__state__;
+          patchState(store, { __state__: { ...current, ...partial } } as any);
+        },
       })),
       ...this.withAdditionalSignalStoreConfig(),
     ];
     const newStore = (signalStore as Function).apply(null, storeArgs);
-
-
     this._signalStore = new newStore();
+
+    // Wrap __setStore and __patchStore to sync Signal Store → Akita BehaviorSubject
+    // when called externally (not from _setState).
+    this._wrapSignalStoreMethods();
+  }
+
+  /**
+   * @internal
+   * Wraps __setStore and __patchStore on the signal store instance so that
+   * external calls automatically dispatch to Akita's BehaviorSubject.
+   * Entity operations (__addEntity, __replaceAll, etc.) are NOT wrapped
+   * because they go through their own Akita dispatch flow.
+   */
+  private _wrapSignalStoreMethods() {
+    const self = this;
+    const originalSetStore = this._signalStore.__setStore.bind(this._signalStore);
+    const originalPatchStore = this._signalStore.__patchStore.bind(this._signalStore);
+
+    this._signalStore.__setStore = function (newState: S) {
+      originalSetStore(newState);
+      if (!_isUpdatingFromAkita) {
+        self.dispatch(self._value());
+      }
+    };
+
+    this._signalStore.__patchStore = function (partial: Partial<S>) {
+      originalPatchStore(partial);
+      if (!_isUpdatingFromAkita) {
+        self.dispatch(self._value());
+      }
+    };
   }
 
   private dispatch(state: S, _dispatchAction = true) {
