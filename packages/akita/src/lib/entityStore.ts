@@ -50,7 +50,6 @@ import {
 import { getState, patchState, type, withState } from '@ngrx/signals';
 import { replaceState } from './stateSource';
 import { entitiesToArray } from './entitiesToArray';
-import { _akitaUpdateFlag } from './store';
 
 /**
  *
@@ -127,12 +126,11 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
     const { entities, ids, ...nonEntityState } = stateToUpdate as any;
     const hasEntityChanges = entities !== undefined;
 
-    _akitaUpdateFlag.isUpdating = true;
-    try {
+    this._setStateFlag(_dispatchAction);
+    this._batch(() => {
       const currentSigState = getState(this._signalStore) as any;
 
-      // Build valid non-entity state from current state:
-      // keep ALL current fields EXCEPT ngrx entity internals (entityMap, ids)
+      // Keep ALL current fields EXCEPT the ngrx entity internals (entityMap, ids)
       const currentNonEntityState: any = {};
       for (const key of Object.keys(currentSigState)) {
         if (key !== 'entityMap' && key !== 'ids') {
@@ -141,12 +139,9 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
       }
 
       if (hasEntityChanges) {
-        // Build entity array from the Akita hashmap
         const idsToUse: any[] = ids || Object.keys(entities || {});
         const entityArray = idsToUse.map((id) => entities[id]).filter(Boolean) as EntityType[];
-
         patchState(this._signalStore, setAllEntities(entityArray, { selectId: this._selectId }));
-
         const updatedEntitySigState = getState(this._signalStore) as any;
         replaceState(this._signalStore, {
           entityMap: updatedEntitySigState.entityMap,
@@ -155,7 +150,6 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
           ...nonEntityState,
         });
       } else {
-        // No entity changes: REPLACE with current entity signals + merged non-entity fields
         replaceState(this._signalStore, {
           entityMap: currentSigState.entityMap,
           ids: currentSigState.ids,
@@ -163,16 +157,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
           ...nonEntityState,
         });
       }
-    } finally {
-      _akitaUpdateFlag.isUpdating = false;
-    }
-
-    if (isTransactionInProcess()) {
-      this._handleEntityTransaction();
-      return;
-    }
-
-    this.dispatch(this._value(), _dispatchAction);
+    });
   }
 
   /** Convenience getter for the selectId function */
@@ -180,36 +165,10 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
     return (entity: EntityType) => (entity as any)[this.idKey];
   }
 
-  /**
-   * Perform entity mutations directly on the signal store (source of truth).
-   * Sets _akitaUpdateFlag to suppress watchState auto-dispatch, then dispatches manually.
-   * Respects Akita's transaction system.
-   */
+  /** Entity mutations go straight to the signal store (source of truth), grouped in one notification. */
   private _patchEntities(mutateFn: () => void, dispatchAction = true) {
-    _akitaUpdateFlag.isUpdating = true;
-    try {
-      mutateFn();
-    } finally {
-      _akitaUpdateFlag.isUpdating = false;
-    }
-
-    if (isTransactionInProcess()) {
-      this._handleEntityTransaction();
-      return;
-    }
-
-    this.dispatch(this._value(), dispatchAction);
-  }
-
-  private _inEntityTransaction = false;
-  private _handleEntityTransaction() {
-    if (!this._inEntityTransaction) {
-      this._inEntityTransaction = true;
-      commit().subscribe(() => {
-        this._inEntityTransaction = false;
-        this.dispatch(this._value());
-      });
-    }
+    this._setStateFlag(dispatchAction);
+    this._batch(mutateFn);
   }
 
   // @internal

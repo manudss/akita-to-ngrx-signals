@@ -30,6 +30,8 @@ export function replaceState(store: object, nextState: object): void {
   const source = findStateSource(store as AnyStore);
   if (source && typeof source.set === 'function') {
     source.set(next);
+    // `set` bypasses the state watchers: notify them with a no-op patch.
+    patchState(store as any, {} as any);
     return;
   }
   // Fallback with the public API: merge, and clear keys that disappeared.
