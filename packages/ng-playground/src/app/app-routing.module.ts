@@ -52,6 +52,10 @@ const routes: Routes = [
     path: 'posts',
     loadChildren: () => import('./posts/posts.module').then((m) => m.PostsModule),
   },
+  {
+    path: 'bridge-demo',
+    loadChildren: () => import('./bridge-demo/bridge-demo.module').then((m) => m.BridgeDemoModule),
+  },
 ];
 
 @NgModule({

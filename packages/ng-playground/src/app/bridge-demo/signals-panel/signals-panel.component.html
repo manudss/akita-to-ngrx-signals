@@ -1,0 +1,66 @@
+<div class="card teal lighten-5">
+  <div class="card-content">
+    <span class="card-title">⚡ Signals Panel</span>
+    <p class="grey-text">
+      Accès direct au signal store via <code>patchState</code> — <code>watchState</code> synchronise automatiquement vers Akita
+    </p>
+
+    <!-- Change Title -->
+    <div class="input-field">
+      <input type="text" #titleInput [value]="dashboardSigStore?.title()" placeholder="Dashboard title">
+      <label class="active">Titre</label>
+    </div>
+    <button class="btn btn-small waves-effect waves-light" (click)="changeTitle(titleInput)">
+      Modifier titre <i class="material-icons right">edit</i>
+    </button>
+
+    <!-- Filter -->
+    <div class="section">
+      <p><strong>Filtre :</strong></p>
+      <label *ngFor="let f of filters" class="filter-label" style="margin-right:12px;">
+        <input type="radio" name="signals-filter" [value]="f.value"
+               [checked]="dashboardSigStore?.filterStatus() === f.value"
+               (change)="changeFilter(f.value)" />
+        <span>{{ f.label }}</span>
+      </label>
+    </div>
+
+    <!-- Add Project -->
+    <div class="input-field">
+      <input type="text" #projectInput placeholder="Nom du projet"
+             (keydown.enter)="addProject(projectInput)">
+      <label class="active">Nouveau projet</label>
+    </div>
+    <button class="btn btn-small waves-effect waves-light green" (click)="addProject(projectInput)">
+      Ajouter <i class="material-icons right">add</i>
+    </button>
+
+    <!-- Project List (read from ngrx signal store entities) -->
+    <ul class="collection" style="margin-top: 16px;">
+      <li class="collection-item" *ngFor="let project of projectsSigStore?.entities()">
+        <span class="badge"
+              [class.green-text]="project.status === 'active'"
+              [class.orange-text]="project.status === 'draft'"
+              [class.grey-text]="project.status === 'archived'">
+          {{ project.status }}
+        </span>
+        <strong>{{ project.name }}</strong>
+        <br>
+        <button class="btn-small waves-effect waves-light blue" (click)="toggleStatus(project.id, project.status)">
+          Toggle
+        </button>
+        <button class="btn-small waves-effect waves-light red" (click)="deleteProject(project.id)">
+          <i class="material-icons">delete</i>
+        </button>
+      </li>
+      <li class="collection-item grey-text" *ngIf="projectsSigStore?.entities()?.length === 0">
+        Aucun projet
+      </li>
+    </ul>
+
+    <!-- Archive All -->
+    <button class="btn waves-effect waves-light orange darken-2" (click)="archiveAll()">
+      Tout archiver <i class="material-icons right">archive</i>
+    </button>
+  </div>
+</div>

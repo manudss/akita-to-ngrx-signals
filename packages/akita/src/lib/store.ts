@@ -1,4 +1,5 @@
 import { BehaviorSubject, distinctUntilChanged, map, Observable } from 'rxjs';
+import { inject, Injector } from '@angular/core';
 import { currentAction, resetCustomAction, setAction, StoreSnapshotAction } from './actions';
 import { getAkitaConfig, getGlobalProducerFn } from './config';
 import { deepFreeze } from './deepFreeze';
@@ -13,7 +14,7 @@ import { configKey, StoreConfigOptions, UpdatableStoreConfigOptions } from './st
 import { __stores__ } from './stores';
 import { commit, isTransactionInProcess } from './transaction';
 import { StoreCache, UpdateStateCallback } from './types';
-import { getState, patchState, signalStore, withMethods, withState } from '@ngrx/signals';
+import { getState, patchState, signalStore, STATE_SOURCE, watchState, withState } from '@ngrx/signals';
 
 interface StoreSnapshot<S> {
   state: S;
@@ -23,11 +24,11 @@ interface StoreSnapshot<S> {
 export type SignalStoreInstance = any;
 
 /**
- * Flag to prevent infinite sync loops between Akita and Signal Store.
- * When true, signal store changes originated from Akita and should NOT
- * be dispatched back to the BehaviorSubject.
+ * Shared mutable flag to prevent infinite sync loops.
+ * Exported as an object so EntityStore can set it from its own module.
+ * When isUpdating=true, the watchState watcher skips dispatching.
  */
-let _isUpdatingFromAkita = false;
+export const _akitaUpdateFlag = { isUpdating: false };
 
 /**
  *
@@ -150,7 +151,12 @@ export class Store<S extends object = any> {
 
   // @internal
   _value(): S {
-    return this._signalStore ? this._signalStore.__getValue() as S : {} as S;
+    const sigState = getState(this._signalStore) as any;
+    // Unwrap class instances stored under __classInstance__ key
+    if (sigState && '__classInstance__' in sigState) {
+      return sigState.__classInstance__ as S;
+    }
+    return sigState as S;
   }
 
   // @internal
@@ -197,13 +203,18 @@ export class Store<S extends object = any> {
       stateToUpdate = newState;
     }
 
-    // Set flag to prevent the signal store watcher from re-dispatching
-    _isUpdatingFromAkita = true;
+    // Set flag to prevent the watchState watcher from re-dispatching
+    _akitaUpdateFlag.isUpdating = true;
     try {
-      // Update the signal store (source of truth)
-      this._signalStore.__setStore(stateToUpdate);
+      // Use STATE_SOURCE.set() for a full REPLACE (not merge like patchState).
+      // This is critical: partial history states restored via StateHistory would otherwise
+      // leave extra fields in the store (since patchState merges).
+      const stateForSignal = isPlainObject(stateToUpdate)
+        ? stateToUpdate
+        : { __classInstance__: stateToUpdate };
+      (this._signalStore[STATE_SOURCE] as any).set(stateForSignal);
     } finally {
-      _isUpdatingFromAkita = false;
+      _akitaUpdateFlag.isUpdating = false;
     }
 
     if (isTransactionInProcess()) {
@@ -311,6 +322,10 @@ export class Store<S extends object = any> {
       }
     }
 
+    // Setup watchState AFTER BehaviorSubject is initialized so the immediate
+    // watcher call (from watchState) finds this.store ready.
+    this._setupWatchState();
+
     dispatchAdded(this.storeName);
     if (this.isResettable()) {
       this._initialState = initialState;
@@ -319,59 +334,65 @@ export class Store<S extends object = any> {
   }
 
   private createSignalStores(initialState: S) {
+    const signalInitialState = this._filterInitialStateForSignalStore(initialState);
     const storeArgs: unknown[] = [
       { providedIn: null, protectedState: false },
-      withState<{ __state__: S }>({ __state__: initialState }),
-      withMethods((store) => ({
-        __setStore(newState: S): void {
-          patchState(store, { __state__: newState } as any);
-        },
-        __getValue(): S {
-          return (getState(store) as { __state__: S }).__state__;
-        },
-        __patchStore(partial: Partial<S>): void {
-          const current = (getState(store) as { __state__: S }).__state__;
-          patchState(store, { __state__: { ...current, ...partial } } as any);
-        },
-      })),
+      withState<any>(signalInitialState),
       ...this.withAdditionalSignalStoreConfig(),
     ];
     const newStore = (signalStore as Function).apply(null, storeArgs);
     this._signalStore = new newStore();
-
-    // Wrap __setStore and __patchStore to sync Signal Store → Akita BehaviorSubject
-    // when called externally (not from _setState).
-    this._wrapSignalStoreMethods();
   }
 
   /**
-   * @internal
-   * Wraps __setStore and __patchStore on the signal store instance so that
-   * external calls automatically dispatch to Akita's BehaviorSubject.
-   * Entity operations (__addEntity, __replaceAll, etc.) are NOT wrapped
-   * because they go through their own Akita dispatch flow.
+   * Sets up watchState to sync any external signal store change → Akita BehaviorSubject.
+   * Must be called AFTER this.store (BehaviorSubject) is initialized.
+   * Uses watchState from @ngrx/signals for clean reactive tracking.
    */
-  private _wrapSignalStoreMethods() {
-    const self = this;
-    const originalSetStore = this._signalStore.__setStore.bind(this._signalStore);
-    const originalPatchStore = this._signalStore.__patchStore.bind(this._signalStore);
+  private _setupWatchState() {
+    let injector: Injector | null = null;
+    try {
+      injector = inject(Injector);
+    } catch {
+      // Not in an injection context (e.g. unit tests without TestBed) — skip watchState.
+    }
 
-    this._signalStore.__setStore = function (newState: S) {
-      originalSetStore(newState);
-      if (!_isUpdatingFromAkita) {
-        self.dispatch(self._value());
-      }
-    };
+    if (injector) {
+      // watchState calls the watcher immediately upon registration.
+      // We skip that first call since the BehaviorSubject already holds the initial state.
+      let skipInitialCall = true;
 
-    this._signalStore.__patchStore = function (partial: Partial<S>) {
-      originalPatchStore(partial);
-      if (!_isUpdatingFromAkita) {
-        self.dispatch(self._value());
-      }
-    };
+      watchState(
+        this._signalStore,
+        () => {
+          if (skipInitialCall) {
+            skipInitialCall = false;
+            return;
+          }
+          // Only dispatch when the change comes from OUTSIDE Akita (e.g. direct patchState call).
+          if (!_akitaUpdateFlag.isUpdating && this.store) {
+            this.dispatch(this._value());
+          }
+        },
+        { injector }
+      );
+    }
   }
 
-  private dispatch(state: S, _dispatchAction = true) {
+  /**
+   * Hook for subclasses (e.g. EntityStore) to strip keys from initialState
+   * that are managed by withEntities() instead of withState().
+   * For class instances, wraps in { __classInstance__ } to preserve prototype.
+   */
+  protected _filterInitialStateForSignalStore(initialState: S): any {
+    if (isPlainObject(initialState)) {
+      return initialState;
+    }
+    // Class instance: wrap so withState doesn't spread and lose the prototype
+    return { __classInstance__: initialState };
+  }
+
+  protected dispatch(state: S, _dispatchAction = true) {
     let action: StoreSnapshotAction | undefined = undefined;
 
     if (_dispatchAction) {

@@ -16,7 +16,7 @@ import { CartQuery } from '../cart/state/cart.query';
         <ul id="nav-mobile" class="right hide-on-med-and-down">
           <li *ngIf="isLoggedIn$ | async"><a (click)="logout()">Logout</a></li>
           <li *ngFor="let item of navItems">
-            <a routerLinkActive="blue-text text-lighten-2" [routerLink]="item.toLowerCase()">{{ item }}</a>
+            <a routerLinkActive="blue-text text-lighten-2" [routerLink]="item.route">{{ item.label }}</a>
           </li>
           <li>
             <a routerLinkActive="blue-text text-lighten-2" routerLink="cart" [state]="{ hello: 'world' }"
@@ -30,7 +30,15 @@ import { CartQuery } from '../cart/state/cart.query';
     standalone: false
 })
 export class NavComponent {
-  navItems = ['Todos', 'Contacts', 'Stories', 'Movies', 'Widgets', 'Posts'];
+  navItems = [
+    { label: 'Todos', route: 'todos' },
+    { label: 'Contacts', route: 'contacts' },
+    { label: 'Stories', route: 'stories' },
+    { label: 'Movies', route: 'movies' },
+    { label: 'Widgets', route: 'widgets' },
+    { label: 'Posts', route: 'posts' },
+    { label: 'Bridge Demo', route: 'bridge-demo' },
+  ];
   count$: Observable<number>;
   isLoggedIn$: Observable<boolean>;
 
