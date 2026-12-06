@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Widget } from './widget.model';
-import { EntityState, EntityStore, StoreConfig, MultiActiveState } from '@datorama/akita';
+import { EntityState, EntityStore, StoreConfig, MultiActiveState } from '@akita-signals/core';
 
 export type WidgetsState = EntityState<Widget> & MultiActiveState & {
   name: string;

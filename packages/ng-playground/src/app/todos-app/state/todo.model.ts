@@ -1,4 +1,4 @@
-import { guid, ID } from '@datorama/akita';
+import { guid, ID } from '@akita-signals/core';
 
 export type Todo = {
   id: ID;

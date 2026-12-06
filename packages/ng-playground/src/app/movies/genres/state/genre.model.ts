@@ -1,4 +1,4 @@
-import { ID } from '@datorama/akita';
+import { ID } from '@akita-signals/core';
 
 export type Genre = {
   id: ID;

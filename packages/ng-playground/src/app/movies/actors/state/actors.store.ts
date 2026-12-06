@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Actor } from './actor.model';
-import { EntityState, EntityStore, StoreConfig } from '@datorama/akita';
+import { EntityState, EntityStore, StoreConfig } from '@akita-signals/core';
 
 export interface ActorsState extends EntityState<Actor> {}
 

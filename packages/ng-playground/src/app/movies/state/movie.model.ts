@@ -1,4 +1,4 @@
-import { ID } from '@datorama/akita';
+import { ID } from '@akita-signals/core';
 import { Actor } from '../actors/state/actor.model';
 import { Genre } from '../genres/state/genre.model';
 

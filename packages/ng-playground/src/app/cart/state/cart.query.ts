@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { QueryEntity } from '@datorama/akita';
+import { QueryEntity } from '@akita-signals/core';
 import { combineLatest, map, shareReplay } from 'rxjs';
 import { ProductsQuery } from '../../products/state/products.query';
 import { CartState, CartStore } from './cart.store';

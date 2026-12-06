@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { Observable } from 'rxjs';
-import { PersistNgFormPlugin } from '@datorama/akita';
+import { PersistNgFormPlugin } from '@akita-signals/core';
 import { StoriesQuery } from '../state/stories.query';
 import { createStory, Story } from '../state/story.model';
 import { StoriesService } from '../state/stories.service';

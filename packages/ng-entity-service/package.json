@@ -1,5 +1,5 @@
 {
-  "name": "@datorama/akita-ng-entity-service",
+  "name": "@akita-signals/ng-entity-service",
   "version": "8.0.0",
   "description": "Akita entity service",
   "keywords": [
@@ -18,8 +18,8 @@
   "license": "Apache-2.0",
   "author": "Netanel Basal",
   "peerDependencies": {
-    "@datorama/akita": ">= 8.0.0",
     "@angular/core": ">= 15.0.0",
-    "rxjs": "*"
+    "rxjs": "*",
+    "@akita-signals/core": ">= 8.0.0"
   }
 }

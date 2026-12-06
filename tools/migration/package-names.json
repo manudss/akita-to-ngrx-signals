@@ -1,0 +1,8 @@
+{
+  "_comment": "Single source of truth for the published package names. Provisional names: change them here, then run `node tools/migration/apply-package-names.cjs`.",
+  "packages": [
+    { "dir": "packages/akita", "from": "@datorama/akita", "to": "@akita-signals/core" },
+    { "dir": "packages/ng-entity-service", "from": "@datorama/akita-ng-entity-service", "to": "@akita-signals/ng-entity-service" },
+    { "dir": "packages/ng-router-store", "from": "@datorama/akita-ng-router-store", "to": "@akita-signals/ng-router-store" }
+  ]
+}

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { StoreConfig, Store, ID } from '@datorama/akita';
+import { StoreConfig, Store, ID } from '@akita-signals/core';
 
 export interface AuthState {
   id: ID;

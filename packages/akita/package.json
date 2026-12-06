@@ -1,5 +1,5 @@
 {
-  "name": "@datorama/akita",
+  "name": "@akita-signals/core",
   "version": "8.0.1",
   "description": "A Reactive State Management Tailored-Made for JS Applications",
   "keywords": [
@@ -31,5 +31,8 @@
     "rxjs": "*",
     "@ngrx/signals": "^19.0.0",
     "@angular/core": ">=19.0.0"
+  },
+  "bin": {
+    "akita-signals-migrate": "./migration/migrate-akita-imports.cjs"
   }
 }

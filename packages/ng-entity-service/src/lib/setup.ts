@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { EntityState, EntityStore, ID, StoreConfig } from '@datorama/akita';
+import { EntityState, EntityStore, ID, StoreConfig } from '@akita-signals/core';
 import { NgEntityServiceConfig } from './ng-entity-service.config';
 import { NgEntityService } from './ng-entity.service';
 

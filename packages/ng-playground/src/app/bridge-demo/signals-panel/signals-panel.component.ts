@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { ID } from '@datorama/akita';
+import { ID } from '@akita-signals/core';
 import { patchState } from '@ngrx/signals';
 import { addEntity, removeEntity, updateEntity, updateAllEntities } from '@ngrx/signals/entities';
 import { ProjectsStore } from '../state/projects.store';

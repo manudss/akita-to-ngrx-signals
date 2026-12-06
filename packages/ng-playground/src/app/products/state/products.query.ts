@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { ProductsState, ProductsStore } from './products.store';
 import { Product } from './products.model';
-import { QueryConfig, QueryEntity } from '@datorama/akita';
+import { QueryConfig, QueryEntity } from '@akita-signals/core';
 
 @Injectable({ providedIn: 'root' })
 @QueryConfig({ sortBy: 'price' })

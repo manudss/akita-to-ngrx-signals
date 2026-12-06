@@ -1,5 +1,5 @@
 import { HttpHeaders, HttpParams } from '@angular/common/http';
-import { AddEntitiesOptions } from '@datorama/akita';
+import { AddEntitiesOptions } from '@akita-signals/core';
 import { Observable } from 'rxjs';
 import { HttpMethod } from './ng-entity-service-notifier';
 

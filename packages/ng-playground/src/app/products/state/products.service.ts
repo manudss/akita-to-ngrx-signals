@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { cacheable, ID } from '@datorama/akita';
+import { cacheable, ID } from '@akita-signals/core';
 import { map, mapTo, Observable, timer } from 'rxjs';
 import { products } from '../products.mocks';
 import { ProductsStore } from './products.store';

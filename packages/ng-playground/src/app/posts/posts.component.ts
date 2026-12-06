@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { filterMethod, NgEntityServiceLoader, NgEntityServiceNotifier, ofType } from '@datorama/akita-ng-entity-service';
+import { filterMethod, NgEntityServiceLoader, NgEntityServiceNotifier, ofType } from '@akita-signals/ng-entity-service';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { memo } from 'helpful-decorators';
 import { PostsQuery, PostsService } from './state';
