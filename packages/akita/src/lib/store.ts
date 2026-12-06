@@ -14,7 +14,8 @@ import { configKey, StoreConfigOptions, UpdatableStoreConfigOptions } from './st
 import { __stores__ } from './stores';
 import { commit, isTransactionInProcess } from './transaction';
 import { StoreCache, UpdateStateCallback } from './types';
-import { getState, patchState, signalStore, STATE_SOURCE, watchState, withState } from '@ngrx/signals';
+import { getState, patchState, signalStore, watchState, withState } from '@ngrx/signals';
+import { replaceState } from './stateSource';
 
 interface StoreSnapshot<S> {
   state: S;
@@ -62,7 +63,7 @@ export class Store<S extends object = any> {
   private store: BehaviorSubject<Readonly<StoreSnapshot<S>>>;
   private inTransaction = false;
   private _initialState: S;
-  private _signalStore: SignalStoreInstance; // internal
+  protected _signalStore: SignalStoreInstance; // internal
 
   protected cache: StoreCache = {
     active: new BehaviorSubject<boolean>(false),
@@ -212,7 +213,7 @@ export class Store<S extends object = any> {
       const stateForSignal = isPlainObject(stateToUpdate)
         ? stateToUpdate
         : { __classInstance__: stateToUpdate };
-      (this._signalStore[STATE_SOURCE] as any).set(stateForSignal);
+      replaceState(this._signalStore, stateForSignal);
     } finally {
       _akitaUpdateFlag.isUpdating = false;
     }

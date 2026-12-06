@@ -41,4 +41,7 @@ report*.json
 Thumbs.db
 .angular
 .nx/cache
-.nx/workspace-data
+.nx/workspace-datatest-output.txt
+.nx/
+dist/
+tmp/

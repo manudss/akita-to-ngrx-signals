@@ -21,10 +21,7 @@
     "paths": {
       "@datorama/akita": ["packages/akita/src/index.ts"],
       "@datorama/akita-ng-entity-service": ["packages/ng-entity-service/src/index.ts"],
-      "@datorama/akita-ng-router-store": ["packages/ng-router-store/src/index.ts"],
-      "@local-tests/ngrx-signals": ["packages/ngrx-signals/src/index.ts"],
-      "@ngrx/signals": ["packages/ngrx-signals/src/index.ts"],
-      "@ngrx/signals/entities": ["packages/ngrx-signals/entities/index.ts"]
+      "@datorama/akita-ng-router-store": ["packages/ng-router-store/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

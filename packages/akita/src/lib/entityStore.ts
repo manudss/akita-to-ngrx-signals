@@ -48,7 +48,7 @@ import {
 } from '@ngrx/signals/entities';
 
 import { getState, patchState, type, withState } from '@ngrx/signals';
-import { STATE_SOURCE } from '@ngrx/signals';
+import { replaceState } from './stateSource';
 import { entitiesToArray } from './entitiesToArray';
 import { _akitaUpdateFlag } from './store';
 
@@ -148,7 +148,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         patchState(this._signalStore, setAllEntities(entityArray, { selectId: this._selectId }));
 
         const updatedEntitySigState = getState(this._signalStore) as any;
-        (this._signalStore[STATE_SOURCE] as any).set({
+        replaceState(this._signalStore, {
           entityMap: updatedEntitySigState.entityMap,
           ids: updatedEntitySigState.ids,
           ...currentNonEntityState,
@@ -156,7 +156,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         });
       } else {
         // No entity changes: REPLACE with current entity signals + merged non-entity fields
-        (this._signalStore[STATE_SOURCE] as any).set({
+        replaceState(this._signalStore, {
           entityMap: currentSigState.entityMap,
           ids: currentSigState.ids,
           ...currentNonEntityState,
@@ -395,7 +395,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
           }
         }
         // Use STATE_SOURCE.set to REPLACE with updated entityMap but SAME ids reference
-        (this._signalStore[STATE_SOURCE] as any).set({
+        replaceState(this._signalStore, {
           ...currentSigState,
           entityMap: newEntityMap,
           // ids stays the same reference as currentSigState.ids ← key for toBe test
@@ -613,7 +613,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         patchState(this._signalStore, removeAllEntities());
       }
       // Update active if needed
-      const newState = removeEntities({ state: this._value(), ids });
+      const newState = removeEntities({ state: this._value() as any, ids });
       if ((newState as any).active !== this.active) {
         patchState(this._signalStore as any, { active: (newState as any).active });
       }
