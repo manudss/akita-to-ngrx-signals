@@ -8,7 +8,7 @@
     "start:docs": "npm start --prefix=docs",
     "test": "npm run affected:test",
     "build": "nx build akita",
-    "test:all": "nx test akita",
+    "test:all": "nx run-many --target=test --projects=akita,ng-router-store --parallel=1 && jest -c packages/ng-entity-service/jest.config.js",
     "build:all": "nx run-many --target=build --all --exclude=ng-playground",
     "affected": "nx affected",
     "format": "nx format:write",

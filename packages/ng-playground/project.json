@@ -77,7 +77,7 @@
       }
     },
     "test": {
-      "executor": "@nrwl/jest:jest",
+      "executor": "@nx/jest:jest",
       "outputs": ["{workspaceRoot}/coverage/packages/ng-playground"],
       "options": {
         "jestConfig": "packages/ng-playground/jest.config.ts",

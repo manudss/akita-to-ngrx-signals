@@ -21,7 +21,7 @@
       "defaultConfiguration": "production"
     },
     "test": {
-      "executor": "@nrwl/jest:jest",
+      "executor": "@nx/jest:jest",
       "outputs": ["{workspaceRoot}/coverage/packages/ng-router-store"],
       "options": {
         "jestConfig": "packages/ng-router-store/jest.config.ts",

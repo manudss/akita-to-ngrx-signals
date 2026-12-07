@@ -21,7 +21,7 @@
       "defaultConfiguration": "production"
     },
     "test": {
-      "executor": "@nrwl/jest:jest",
+      "executor": "@nx/jest:jest",
       "outputs": ["coverage/packages/ng-entity-service"],
       "options": {
         "jestConfig": "packages/ng-entity-service/jest.config.js",

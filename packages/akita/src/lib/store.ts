@@ -333,6 +333,7 @@ export class Store<S extends object = any> {
       { providedIn: null, protectedState: false },
       withState<any>(signalInitialState),
       ...this.withAdditionalSignalStoreConfig(),
+      ...(this.config.signalFeatures || (this.options as any)?.signalFeatures || []),
     ];
     const newStore = (signalStore as Function).apply(null, storeArgs);
     this._signalStore = new newStore();

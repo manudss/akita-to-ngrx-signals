@@ -1,3 +1,4 @@
+import { computed, Signal } from '@angular/core';
 import { distinctUntilChanged, filter, map, Observable, of, switchMap } from 'rxjs';
 import { distinctUntilArrayItemChanged } from './arrayFind';
 import { coerceArray } from './coerceArray';
@@ -78,6 +79,24 @@ export class QueryEntity<S extends EntityState, EntityType = getEntityType<S>, I
     }
   ): Observable<EntityType[] | HashMap<EntityType>> {
     return this.select((state) => state.entities).pipe(map(() => this.getAll(options)));
+  }
+
+  /** Signal with all entities (array form). */
+  selectAllSignal(options: SelectOptions<EntityType> = {}): Signal<EntityType[]> {
+    return computed(() => {
+      this.store._value();
+      return this.getAll({ ...options, asObject: false }) as EntityType[];
+    });
+  }
+
+  /** Signal with one entity by id (undefined if missing). */
+  selectEntitySignal(id: IDType): Signal<EntityType | undefined> {
+    return computed(() => (this.store._value() as any).entities?.[id as any]);
+  }
+
+  /** Signal with the number of entities. */
+  selectCountSignal(): Signal<number> {
+    return computed(() => (this.store._value() as any).ids?.length ?? 0);
   }
 
   /**
