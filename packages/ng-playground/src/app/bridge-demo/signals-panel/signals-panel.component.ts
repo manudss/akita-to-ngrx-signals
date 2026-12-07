@@ -60,12 +60,12 @@ export class SignalsPanelComponent implements OnInit {
 
   toggleStatus(id: ID, currentStatus: ProjectStatus) {
     const next: ProjectStatus = currentStatus === 'active' ? 'archived' : 'active';
-    patchState(this.projectsSigStore, updateEntity({ id: id as any, changes: { status: next } }));
+    patchState(this.projectsSigStore, updateEntity({ id: id as any, changes: { status: next } as any }));
     patchState(this.dashboardSigStore, { lastUpdatedBy: 'signals' });
   }
 
   archiveAll() {
-    patchState(this.projectsSigStore, updateAllEntities({ status: 'archived' as const }));
+    patchState(this.projectsSigStore, updateAllEntities({ status: 'archived' as const } as any));
     patchState(this.dashboardSigStore, { lastUpdatedBy: 'signals' });
   }
 }

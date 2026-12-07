@@ -36,3 +36,44 @@ jobs:
 
       - name: Run unit tests
         run: yarn test:all
+
+  playground:
+    runs-on: ubuntu-latest
+    name: playground builds with the scoped packages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'yarn'
+      - name: Install dependencies (yarn, frozen lockfile)
+        run: yarn install --frozen-lockfile || yarn install --frozen-lockfile
+      - name: Build the playground (imports @akita-to-ngrx-signals/*)
+        run: npx nx build ng-playground --configuration=development
+
+  witness:
+    # Packs the 4 built packages and consumes the tarballs from a separate app on the latest Angular and
+    # the latest @ngrx/signals: production (minified) build + real browser checks.
+    runs-on: ubuntu-latest
+    name: witness app (latest Angular + @ngrx/signals, production build)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+      - name: Install dependencies (yarn, frozen lockfile)
+        run: yarn install --frozen-lockfile || yarn install --frozen-lockfile
+      - name: Build and pack the 4 packages
+        run: |
+          yarn build:all
+          bash witness/scripts/pack.sh
+      - name: Install the witness app (from the packed tarballs)
+        working-directory: witness
+        run: yarn install --ignore-engines || yarn install --ignore-engines
+      - name: Production build
+        working-directory: witness
+        run: ./node_modules/.bin/ng build --configuration production
+      - name: Check in a browser
+        working-directory: witness
+        run: node scripts/check.mjs

@@ -16,7 +16,8 @@
     "migration": "nx migrate --run-migrations",
     "cz": "cz",
     "ng": "ng",
-    "prepare": "husky install"
+    "prepare": "husky install",
+    "witness": "yarn build:all && bash witness/scripts/pack.sh && cd witness && yarn install --ignore-engines && ./node_modules/.bin/ng build --configuration production && node scripts/check.mjs"
   },
   "private": true,
   "dependencies": {
