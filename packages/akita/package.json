@@ -29,7 +29,7 @@
   "author": "Netanel Basal",
   "peerDependencies": {
     "rxjs": "*",
-    "@ngrx/signals": "^19.0.0",
+    "@ngrx/signals": "^19.0.0 || ^20.0.0 || ^21.0.0 || ^22.0.0",
     "@angular/core": ">=19.0.0"
   },
   "bin": {

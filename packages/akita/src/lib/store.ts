@@ -206,9 +206,9 @@ export class Store<S extends object = any> {
     let stateToUpdate: S;
     if (isFunction(newState)) {
       const _newState = newState(this._value());
-      stateToUpdate = __DEV__ ? this.deepFreeze(_newState) : _newState;
+      stateToUpdate = this._freezeInDev(_newState);
     } else {
-      stateToUpdate = newState;
+      stateToUpdate = this._freezeInDev(newState);
     }
 
     const stateForSignal = isPlainObject(stateToUpdate) ? stateToUpdate : { __classInstance__: stateToUpdate };
@@ -327,7 +327,20 @@ export class Store<S extends object = any> {
     isDev() && assertStoreHasName(this.storeName, this.constructor.name);
   }
 
+  /**
+   * Akita contract: in dev mode state is deep frozen. Recent @ngrx/signals (>= 19.1) only freeze
+   * plain objects in dev mode, so class instances inside the state are frozen here too.
+   * The store's (or a custom) deepFreeze function runs first, then the default one completes it.
+   */
+  private _freezeInDev<T>(state: T): T {
+    if (!__DEV__ || state === null || typeof state !== 'object') {
+      return state;
+    }
+    return deepFreeze(this.deepFreeze(state));
+  }
+
   private createSignalStores(initialState: S) {
+    initialState = this._freezeInDev(initialState);
     const signalInitialState = this._filterInitialStateForSignalStore(initialState);
     const storeArgs: unknown[] = [
       { providedIn: null, protectedState: false },

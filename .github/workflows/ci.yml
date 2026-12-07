@@ -8,8 +8,12 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    name: build (@ngrx/signals ${{ matrix.ngrx }})
     strategy:
-      fail-fast: true
+      fail-fast: false
+      matrix:
+        # 'locked' = version in yarn.lock (19.0.0); the others are installed on top of it in CI only
+        ngrx: ['locked', '19.2.1', '20', '21', 'latest']
 
     steps:
       - uses: actions/checkout@v4
@@ -20,6 +24,12 @@ jobs:
 
       - name: Install dependencies (yarn, frozen lockfile)
         run: yarn install --frozen-lockfile
+
+      - name: Install @ngrx/signals ${{ matrix.ngrx }} (compatibility matrix)
+        if: matrix.ngrx != 'locked'
+        run: |
+          yarn add -D --ignore-scripts --ignore-engines @ngrx/signals@${{ matrix.ngrx }}
+          node -p "'@ngrx/signals ' + require('@ngrx/signals/package.json').version"
 
       - name: Run Build
         run: yarn build:all

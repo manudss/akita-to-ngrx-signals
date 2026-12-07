@@ -39,6 +39,15 @@ function project(): UnitTestTree {
 describe('schematics', () => {
   const runner = new SchematicTestRunner('akita-to-ngrx-signals', path.join(__dirname, '../../schematics/collection.json'));
 
+  it('ng-add installs the @ngrx/signals major matching the app Angular major', async () => {
+    const tree = project();
+    const pkg = JSON.parse(tree.readContent('/package.json'));
+    pkg.dependencies['@angular/core'] = '^21.1.0';
+    tree.overwrite('/package.json', JSON.stringify(pkg, null, 2));
+    const out = await runner.runSchematic('ng-add', { skipInstall: true }, tree);
+    expect(JSON.parse(out.readContent('/package.json')).dependencies['@ngrx/signals']).toBe('^21.0.0');
+  });
+
   it('ng-add installs deps, configures tsconfig and migrates all imports', async () => {
     const tree = await runner.runSchematic('ng-add', { skipInstall: true }, project());
     const pkg = JSON.parse(tree.readContent('/package.json'));

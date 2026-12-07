@@ -1,3 +1,4 @@
+import { isSignal, signal } from '@angular/core';
 import { getState, patchState } from '@ngrx/signals';
 
 type AnyStore = Record<symbol, any>;
@@ -7,9 +8,28 @@ type AnyStore = Record<symbol, any>;
  * symbol property. This is the only place that relies on it: it gives a full state REPLACE
  * (patchState only merges), which Akita's `set`/`reset`/history restore semantics need.
  */
-function findStateSource(store: AnyStore): { set(v: unknown): void } | undefined {
-  const sym = Object.getOwnPropertySymbols(store).find((s) => s.description === 'STATE_SOURCE');
-  return sym ? store[sym] : undefined;
+function isSignalDict(v: unknown): v is Record<string | symbol, unknown> {
+  if (!v || typeof v !== 'object') return false;
+  const keys = Reflect.ownKeys(v as object);
+  return keys.length > 0 && keys.every((k) => isSignal((v as any)[k]));
+}
+
+/**
+ * Finds the state source of a store.
+ * - @ngrx/signals 19.0: a writable signal of the whole state (has `set`)
+ * - @ngrx/signals 19.1+/20+: a dictionary of one signal per state key (no `set`)
+ * The symbol description is only set in dev mode, so fall back to the shape of the value.
+ */
+function findStateSource(store: AnyStore): any | undefined {
+  const symbols = Object.getOwnPropertySymbols(store);
+  const named = symbols.find((s) => s.description === 'STATE_SOURCE');
+  if (named) return store[named];
+  for (const s of symbols) {
+    const v = store[s];
+    if (typeof v === 'function' && typeof v.set === 'function') return v;
+    if (isSignalDict(v)) return v;
+  }
+  return undefined;
 }
 
 /** Keep the key order of the current state (JSON.stringify based comparators depend on it). */
@@ -34,7 +54,13 @@ export function replaceState(store: object, nextState: object): void {
     patchState(store as any, {} as any);
     return;
   }
-  // Fallback with the public API: merge, and clear keys that disappeared.
+  // Per-key signals: patchState ignores keys missing from the initial state, so add them first.
+  if (source && typeof source === 'object') {
+    for (const k of Object.keys(next)) {
+      if (!(k in source)) source[k] = signal((next as Record<string, unknown>)[k]);
+    }
+  }
+  // Merge, and clear keys that disappeared.
   const cleared: Record<string, unknown> = {};
   for (const k of Object.keys(current)) {
     if (!(k in next)) cleared[k] = undefined;

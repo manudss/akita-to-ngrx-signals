@@ -1,10 +1,26 @@
 'use strict';
 const { ensureDependency, setDependency, migrateTree, ensureTsconfig, selfPackage } = require('../lib.cjs');
 
+/**
+ * @ngrx/signals majors follow Angular's: install the one matching the app's @angular/core
+ * (19 to 22 are supported), or ^19.0.0 when it can't be told. The peer range stays wider.
+ */
+function ngrxRangeFor(tree) {
+  try {
+    const pkg = JSON.parse(tree.read('/package.json').toString('utf8'));
+    const ng = (pkg.dependencies && pkg.dependencies['@angular/core']) || (pkg.devDependencies && pkg.devDependencies['@angular/core']) || '';
+    const major = parseInt(String(ng).replace(/^[^\d]*/, ''), 10);
+    if (major >= 19 && major <= 22) return `^${major}.0.0`;
+  } catch (e) {
+    /* fall through */
+  }
+  return '^19.0.0';
+}
+
 function ngAdd(options = {}) {
   return (tree, context) => {
     const self = selfPackage();
-    const ngrx = (self.peerDependencies && self.peerDependencies['@ngrx/signals']) || '^19.0.0';
+    const ngrx = ngrxRangeFor(tree);
 
     ensureTsconfig(tree, context);
 
