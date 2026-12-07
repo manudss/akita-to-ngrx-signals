@@ -22,16 +22,16 @@
     "noImplicitAny": false,
     "baseUrl": ".",
     "paths": {
-      "akita-to-ngrx-signals": [
+      "@akita-to-ngrx-signals/core": [
         "packages/akita/src/index.ts"
       ],
-      "akita-to-ngrx-signals-ng-entity-service": [
+      "@akita-to-ngrx-signals/ng-entity-service": [
         "packages/ng-entity-service/src/index.ts"
       ],
-      "akita-to-ngrx-signals-ng-router-store": [
+      "@akita-to-ngrx-signals/ng-router-store": [
         "packages/ng-router-store/src/index.ts"
       ],
-      "akita-to-ngrx-signals-ng-effects": [
+      "@akita-to-ngrx-signals/ng-effects": [
         "packages/ng-effects/src/index.ts"
       ]
     }

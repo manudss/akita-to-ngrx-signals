@@ -3,8 +3,8 @@ import { NgModule, provideEnvironmentInitializer } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { BrowserModule } from '@angular/platform-browser';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
-import { HttpMethod, NgEntityServiceGlobalConfig, NG_ENTITY_SERVICE_CONFIG } from 'akita-to-ngrx-signals-ng-entity-service';
-import { AkitaNgRouterStoreModule } from 'akita-to-ngrx-signals-ng-router-store';
+import { HttpMethod, NgEntityServiceGlobalConfig, NG_ENTITY_SERVICE_CONFIG } from '@akita-to-ngrx-signals/ng-entity-service';
+import { AkitaNgRouterStoreModule } from '@akita-to-ngrx-signals/ng-router-store';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { AuthGuard } from './auth/auth.guard';
@@ -15,7 +15,7 @@ import { ProductPageComponent } from './product-page/product-page.component';
 import { ProductsModule } from './products/products.module';
 
 import { inject, NgZone } from '@angular/core';
-import { akitaDevtools, DevtoolsOptions } from 'akita-to-ngrx-signals';
+import { akitaDevtools, DevtoolsOptions } from '@akita-to-ngrx-signals/core';
 
 export function provideAkitaDevtools(options: Partial<DevtoolsOptions> = {}) {
   return provideEnvironmentInitializer(() => {

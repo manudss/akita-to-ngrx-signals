@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { ActivatedRouteSnapshot, GuardsCheckEnd, NavigationCancel, NavigationEnd, NavigationError, ResolveEnd, Router, RoutesRecognized } from '@angular/router';
 import { RouterState, RouterStore } from './router.store';
 import { RouterQuery } from './router.query';
-import { action, setSkipAction } from 'akita-to-ngrx-signals';
+import { action, setSkipAction } from '@akita-to-ngrx-signals/core';
 
 @Injectable({
   providedIn: 'root',

@@ -1,7 +1,7 @@
 import { Todo } from './todo.model';
 import { VISIBILITY_FILTER } from '../filter/filter.model';
 import { Injectable } from '@angular/core';
-import { ActiveState, EntityState, EntityStore, StoreConfig } from 'akita-to-ngrx-signals';
+import { ActiveState, EntityState, EntityStore, StoreConfig } from '@akita-to-ngrx-signals/core';
 
 export type TodosState = EntityState<Todo> & ActiveState & {
   ui: {

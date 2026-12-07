@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/schema",
   "$id": "AkitaToNgrxSignalsNgAdd",
-  "title": "ng add akita-to-ngrx-signals",
+  "title": "ng add @akita-to-ngrx-signals/core",
   "type": "object",
   "properties": {
     "path": { "type": "string", "default": "/", "description": "Folder to migrate (defaults to the whole workspace)." },

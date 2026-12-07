@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { isFunction } from 'akita-to-ngrx-signals';
+import { isFunction } from '@akita-to-ngrx-signals/core';
 import { filter, map, ReplaySubject } from 'rxjs';
 import { HttpMethod } from './ng-entity-service-notifier';
 

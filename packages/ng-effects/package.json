@@ -1,7 +1,7 @@
 {
-  "name": "akita-to-ngrx-signals-ng-effects",
+  "name": "@akita-to-ngrx-signals/ng-effects",
   "version": "1.0.7",
-  "description": "Akita effects (same public API as @datorama/akita-ng-effects) running on akita-to-ngrx-signals",
+  "description": "Akita effects (same public API as @datorama/akita-ng-effects) running on @akita-to-ngrx-signals/core",
   "keywords": [
     "angular",
     "akita",
@@ -12,7 +12,7 @@
   "peerDependencies": {
     "@angular/core": ">= 15.0.0",
     "rxjs": "*",
-    "akita-to-ngrx-signals": ">= 8.0.0"
+    "@akita-to-ngrx-signals/core": ">= 8.0.0"
   },
   "dependencies": {
     "ts-action": "^11.0.0",

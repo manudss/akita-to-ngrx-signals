@@ -66,3 +66,14 @@ The `signal-store.ts` file uses **extensive TypeScript overloads** (up to 15 fea
 - **Package manager:** Yarn 1 (classic), `yarn.lock` is the only lockfile (no package-lock.json). Do not use npm or Yarn Berry
 - **Volta** pins Node 20.16.0 and Yarn 1.22.x
 
+
+## Package names
+
+npm scope `@akita-to-ngrx-signals`. Import from these names, never from `akita-to-ngrx-signals` or `@datorama/*`:
+
+| Akita package | npm package here | Folder |
+| --- | --- | --- |
+| `@datorama/akita` | `@akita-to-ngrx-signals/core` | `packages/akita` |
+| `@datorama/akita-ng-entity-service` | `@akita-to-ngrx-signals/ng-entity-service` | `packages/ng-entity-service` |
+| `@datorama/akita-ng-router-store` | `@akita-to-ngrx-signals/ng-router-store` | `packages/ng-router-store` |
+| `@datorama/akita-ng-effects` | `@akita-to-ngrx-signals/ng-effects` | `packages/ng-effects` |

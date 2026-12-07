@@ -1,5 +1,5 @@
 import { HttpHeaders, HttpParams } from '@angular/common/http';
-import { AddEntitiesOptions } from 'akita-to-ngrx-signals';
+import { AddEntitiesOptions } from '@akita-to-ngrx-signals/core';
 import { Observable } from 'rxjs';
 import { HttpMethod } from './ng-entity-service-notifier';
 

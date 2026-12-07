@@ -1,12 +1,12 @@
 {
   "schematics": {
     "ng-add": {
-      "description": "Installs akita-to-ngrx-signals and @ngrx/signals, configures the project and migrates every Akita import.",
+      "description": "Installs @akita-to-ngrx-signals/core and @ngrx/signals, configures the project and migrates every Akita import.",
       "factory": "./ng-add/index.cjs#ngAdd",
       "schema": "./ng-add/schema.json"
     },
     "migrate-imports": {
-      "description": "Rewrites @datorama/akita* imports (and package.json dependencies) to akita-to-ngrx-signals.",
+      "description": "Rewrites @datorama/akita* imports (and package.json dependencies) to the @akita-to-ngrx-signals/* packages.",
       "factory": "./migrate-imports/index.cjs#migrateImports",
       "schema": "./migrate-imports/schema.json"
     }

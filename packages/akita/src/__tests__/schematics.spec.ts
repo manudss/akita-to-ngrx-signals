@@ -37,7 +37,7 @@ function project(): UnitTestTree {
 }
 
 describe('schematics', () => {
-  const runner = new SchematicTestRunner('akita-to-ngrx-signals', path.join(__dirname, '../../schematics/collection.json'));
+  const runner = new SchematicTestRunner('@akita-to-ngrx-signals/core', path.join(__dirname, '../../schematics/collection.json'));
 
   it('ng-add installs the @ngrx/signals major matching the app Angular major', async () => {
     const tree = project();
@@ -51,19 +51,19 @@ describe('schematics', () => {
   it('ng-add installs deps, configures tsconfig and migrates all imports', async () => {
     const tree = await runner.runSchematic('ng-add', { skipInstall: true }, project());
     const pkg = JSON.parse(tree.readContent('/package.json'));
-    expect(pkg.dependencies['akita-to-ngrx-signals']).toMatch(/^\^\d+\.\d+\.\d+/);
+    expect(pkg.dependencies['@akita-to-ngrx-signals/core']).toMatch(/^\^\d+\.\d+\.\d+/);
     expect(pkg.dependencies['@ngrx/signals']).toBe('^19.0.0');
     expect(pkg.dependencies[OLD]).toBeUndefined();
     expect(pkg.dependencies[OLD_EFFECTS]).toBeUndefined();
-    expect(pkg.dependencies['akita-to-ngrx-signals-ng-effects']).toBe('latest');
-    expect(tree.readContent('/src/app/effects.ts')).toContain(`'akita-to-ngrx-signals-ng-effects'`);
+    expect(pkg.dependencies['@akita-to-ngrx-signals/ng-effects']).toBe('latest');
+    expect(tree.readContent('/src/app/effects.ts')).toContain(`'@akita-to-ngrx-signals/ng-effects'`);
     expect(pkg.dependencies['@datorama/akita-ngdevtools']).toBeUndefined();
     expect(pkg.dependencies[OLD_ENTITY]).toBeUndefined();
-    expect(pkg.dependencies['akita-to-ngrx-signals-ng-entity-service']).toBe('latest');
+    expect(pkg.dependencies['@akita-to-ngrx-signals/ng-entity-service']).toBe('latest');
     expect(JSON.parse(tree.readContent('/tsconfig.json')).compilerOptions.experimentalDecorators).toBe(true);
-    expect(tree.readContent('/src/app/todos/todos.store.ts')).toContain(`from 'akita-to-ngrx-signals'`);
-    expect(tree.readContent('/src/app/todos/todos.service.ts')).toContain(`from 'akita-to-ngrx-signals-ng-entity-service'`);
-    expect(tree.readContent('/src/app/todos/todos.service.ts')).toContain(`import('akita-to-ngrx-signals')`);
+    expect(tree.readContent('/src/app/todos/todos.store.ts')).toContain(`from '@akita-to-ngrx-signals/core'`);
+    expect(tree.readContent('/src/app/todos/todos.service.ts')).toContain(`from '@akita-to-ngrx-signals/ng-entity-service'`);
+    expect(tree.readContent('/src/app/todos/todos.service.ts')).toContain(`import('@akita-to-ngrx-signals/core')`);
     // untouched: node_modules and packages with no replacement
     expect(tree.readContent('/node_modules/foo/index.ts')).toContain(OLD);
     // devtools are removed (the ngrx signal store replaces them)
@@ -86,7 +86,7 @@ describe('schematics', () => {
 
   it('migrate-imports only rewrites imports', async () => {
     const tree = await runner.runSchematic('migrate-imports', { skipInstall: true }, project());
-    expect(tree.readContent('/src/app/todos/todos.store.ts')).toContain(`from 'akita-to-ngrx-signals'`);
+    expect(tree.readContent('/src/app/todos/todos.store.ts')).toContain(`from '@akita-to-ngrx-signals/core'`);
     expect(JSON.parse(tree.readContent('/package.json')).dependencies['@ngrx/signals']).toBeUndefined();
   });
 });

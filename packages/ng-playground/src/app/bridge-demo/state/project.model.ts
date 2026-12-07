@@ -1,4 +1,4 @@
-import { guid, ID } from 'akita-to-ngrx-signals';
+import { guid, ID } from '@akita-to-ngrx-signals/core';
 
 export type ProjectStatus = 'active' | 'archived' | 'draft';
 

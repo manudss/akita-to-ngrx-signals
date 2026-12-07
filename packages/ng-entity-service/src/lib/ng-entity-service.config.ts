@@ -1,5 +1,5 @@
 import { InjectionToken } from '@angular/core';
-import { isObject } from 'akita-to-ngrx-signals';
+import { isObject } from '@akita-to-ngrx-signals/core';
 import { HttpMethod } from './ng-entity-service-notifier';
 import { NgEntityServiceParams } from './types';
 

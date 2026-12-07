@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { NavigationCancel, NavigationError } from '@angular/router';
-import { filterNilValue, Query } from 'akita-to-ngrx-signals';
+import { filterNilValue, Query } from '@akita-to-ngrx-signals/core';
 import { combineLatest, distinctUntilChanged, map, Observable, pluck, Subject } from 'rxjs';
 import { RouterState, RouterStore } from './router.store';
 

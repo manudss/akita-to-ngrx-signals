@@ -1,4 +1,4 @@
-import { ID } from 'akita-to-ngrx-signals';
+import { ID } from '@akita-to-ngrx-signals/core';
 
 export type Widget = {
   id: ID;

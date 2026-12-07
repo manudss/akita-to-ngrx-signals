@@ -33,3 +33,14 @@ Akita encourages simplicity. It saves you the hassle of creating boilerplate cod
 - 🚀 See it in action on [StackBlitz](https://stackblitz.com/edit/akita-todos-app)
 - 😎 Use the [CLI](https://github.com/datorama/akita/tree/master/tools/akita-cli)
 - 👉 Checkout the [sample application](http://akita.surge.sh/)
+
+## Packages (scope @akita-to-ngrx-signals)
+
+Akita on top of `@ngrx/signals`. Migrate with `ng add @akita-to-ngrx-signals/core` (see [MIGRATION.md](MIGRATION.md)).
+
+| Akita package | npm package here | Folder |
+| --- | --- | --- |
+| `@datorama/akita` | `@akita-to-ngrx-signals/core` | `packages/akita` |
+| `@datorama/akita-ng-entity-service` | `@akita-to-ngrx-signals/ng-entity-service` | `packages/ng-entity-service` |
+| `@datorama/akita-ng-router-store` | `@akita-to-ngrx-signals/ng-router-store` | `packages/ng-router-store` |
+| `@datorama/akita-ng-effects` | `@akita-to-ngrx-signals/ng-effects` | `packages/ng-effects` |

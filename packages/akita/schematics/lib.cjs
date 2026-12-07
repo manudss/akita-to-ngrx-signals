@@ -8,7 +8,7 @@ function resolveMigrationDir() {
     const dir = path.resolve(__dirname, rel);
     if (fs.existsSync(path.join(dir, 'migrate-akita-imports.cjs'))) return dir;
   }
-  throw new Error('akita-to-ngrx-signals: migration helpers not found');
+  throw new Error('@akita-to-ngrx-signals/core: migration helpers not found');
 }
 const migrationDir = resolveMigrationDir();
 const { rewriteText, rewritePackageJson, loadNames } = require(path.join(migrationDir, 'migrate-akita-imports.cjs'));

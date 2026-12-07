@@ -1,6 +1,6 @@
 import { Injectable, NgModule } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { currentAction, Store, StoreConfig } from 'akita-to-ngrx-signals';
+import { currentAction, Store, StoreConfig } from '@akita-to-ngrx-signals/core';
 import { map, tap } from 'rxjs/operators';
 import { Actions, AkitaNgEffectsModule, createAction, createEffect, Effect, ofType, props } from '..';
 

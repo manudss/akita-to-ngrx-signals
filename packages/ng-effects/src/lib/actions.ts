@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { logAction } from 'akita-to-ngrx-signals';
+import { logAction } from '@akita-to-ngrx-signals/core';
 import { Subject } from 'rxjs';
 import { Action } from './types';
 
