@@ -4,7 +4,7 @@ import { addEntities, AddEntitiesOptions } from './addEntities';
 import { coerceArray } from './coerceArray';
 import { DEFAULT_ID_KEY } from './defaultIDKey';
 import { EntityAction, EntityActions } from './entityActions';
-import { isDev } from './env';
+import { __DEV__, isDev } from './env';
 import { getActiveEntities, SetActiveOptions } from './getActiveEntities';
 import { getInitialEntitiesState } from './getInitialEntitiesState';
 import { hasEntity } from './hasEntity';
@@ -115,7 +115,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
    * Non-entity fields → completely replaced using STATE_SOURCE.set to match Akita semantics
    */
   _setState(newState: ((state: Readonly<S>) => S) | S, _dispatchAction = true) {
-    const stateToUpdate: S = isFunction(newState) ? (newState as any)(this._value()) : newState;
+    const stateToUpdate: S = isFunction(newState) ? this._freezeInDev((newState as any)(this._value())) : newState;
 
     // Guard: arrays are not valid entity store state objects (legacy test hack).
     // Skip silently — they don't carry meaningful structured entity state.
@@ -130,14 +130,6 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
     this._batch(() => {
       const currentSigState = getState(this._signalStore) as any;
 
-      // Keep ALL current fields EXCEPT the ngrx entity internals (entityMap, ids)
-      const currentNonEntityState: any = {};
-      for (const key of Object.keys(currentSigState)) {
-        if (key !== 'entityMap' && key !== 'ids') {
-          currentNonEntityState[key] = currentSigState[key];
-        }
-      }
-
       if (hasEntityChanges) {
         const idsToUse: any[] = ids || Object.keys(entities || {});
         const entityArray = idsToUse.map((id) => entities[id]).filter(Boolean) as EntityType[];
@@ -146,17 +138,16 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         replaceState(this._signalStore, {
           entityMap: updatedEntitySigState.entityMap,
           ids: updatedEntitySigState.ids,
-          ...currentNonEntityState,
           ...nonEntityState,
         });
       } else {
         replaceState(this._signalStore, {
           entityMap: currentSigState.entityMap,
           ids: currentSigState.ids,
-          ...currentNonEntityState,
           ...nonEntityState,
         });
       }
+      this._freezeEntitiesInDev();
     });
   }
 
@@ -168,7 +159,26 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
   /** Entity mutations go straight to the signal store (source of truth), grouped in one notification. */
   private _patchEntities(mutateFn: () => void, dispatchAction = true) {
     this._setStateFlag(dispatchAction);
-    this._batch(mutateFn);
+    this._batch(() => {
+      mutateFn();
+      this._freezeEntitiesInDev();
+    });
+  }
+
+  /**
+   * Dev mode: freeze every stored entity with the store's deepFreeze function (see `_freezeInDev`).
+   * Entities that are already frozen are skipped, so the cost is one check per entity.
+   */
+  private _freezeEntitiesInDev() {
+    if (!__DEV__) return;
+    const map = (getState(this._signalStore) as any).entityMap;
+    if (!map) return;
+    for (const id of Object.keys(map)) {
+      const entity = map[id];
+      if (entity !== null && typeof entity === 'object' && !Object.isFrozen(entity)) {
+        this.deepFreeze(entity);
+      }
+    }
   }
 
   // @internal

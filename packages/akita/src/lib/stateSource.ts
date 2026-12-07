@@ -62,8 +62,18 @@ export function replaceState(store: object, nextState: object): void {
   }
   // Merge, and clear keys that disappeared.
   const cleared: Record<string, unknown> = {};
+  const gone: string[] = [];
   for (const k of Object.keys(current)) {
-    if (!(k in next)) cleared[k] = undefined;
+    if (!(k in next)) {
+      cleared[k] = undefined;
+      gone.push(k);
+    }
   }
   patchState(store as any, { ...cleared, ...next } as any);
+  // Replace semantics (as `source.set` in @ngrx/signals 19.0): the keys that disappeared are removed,
+  // not left behind as `undefined`.
+  if (source && typeof source === 'object' && gone.length) {
+    for (const k of gone) delete source[k];
+    patchState(store as any, {} as any); // watchers see the state without those keys
+  }
 }
