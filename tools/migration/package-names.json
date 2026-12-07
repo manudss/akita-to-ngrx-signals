@@ -15,6 +15,11 @@
       "dir": "packages/ng-router-store",
       "from": "@datorama/akita-ng-router-store",
       "to": "akita-to-ngrx-signals-ng-router-store"
+    },
+    {
+      "dir": "packages/ng-effects",
+      "from": "@datorama/akita-ng-effects",
+      "to": "akita-to-ngrx-signals-ng-effects"
     }
   ]
 }

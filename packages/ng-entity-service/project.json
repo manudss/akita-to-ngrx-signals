@@ -5,7 +5,7 @@
   "prefix": "akita-nx",
   "targets": {
     "build": {
-      "executor": "@nrwl/angular:package",
+      "executor": "@nx/angular:package",
       "outputs": ["dist/packages/ng-entity-service"],
       "options": {
         "project": "packages/ng-entity-service/ng-package.json"

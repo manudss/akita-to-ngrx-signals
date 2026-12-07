@@ -1,0 +1,21 @@
+{
+  "name": "akita-to-ngrx-signals-ng-effects",
+  "version": "1.0.7",
+  "description": "Akita effects (same public API as @datorama/akita-ng-effects) running on akita-to-ngrx-signals",
+  "keywords": [
+    "angular",
+    "akita",
+    "effects",
+    "ngrx signals"
+  ],
+  "license": "Apache-2.0",
+  "peerDependencies": {
+    "@angular/core": ">= 15.0.0",
+    "rxjs": "*",
+    "akita-to-ngrx-signals": ">= 8.0.0"
+  },
+  "dependencies": {
+    "ts-action": "^11.0.0",
+    "ts-action-operators": "^9.1.0"
+  }
+}

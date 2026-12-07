@@ -7,12 +7,14 @@ import * as path from 'path';
 // Fictional Angular project, written with the old package name on purpose.
 const OLD = '@datorama/akita';
 const OLD_ENTITY = '@datorama/akita-ng-entity-service';
+const OLD_EFFECTS = '@datorama/akita-ng-effects';
 
 const files: Record<string, string> = {
-  '/package.json': JSON.stringify({ name: 'fake-app', dependencies: { '@datorama/akita-ngdevtools': '^7.0.0', '@angular/core': '^19.0.0', [OLD]: '^7.0.0', [OLD_ENTITY]: '^7.0.0', rxjs: '~7.8.0' } }, null, 2) + '\n',
+  '/package.json': JSON.stringify({ name: 'fake-app', dependencies: { '@datorama/akita-ngdevtools': '^7.0.0', '@angular/core': '^19.0.0', [OLD]: '^7.0.0', [OLD_ENTITY]: '^7.0.0', [OLD_EFFECTS]: '^1.0.6', rxjs: '~7.8.0' } }, null, 2) + '\n',
   '/tsconfig.json': JSON.stringify({ compilerOptions: { target: 'ES2022' } }, null, 2) + '\n',
   '/src/app/todos/todos.store.ts': `import { EntityStore, StoreConfig } from '${OLD}';\n@StoreConfig({ name: 'todos' })\nexport class TodosStore extends EntityStore<any> {}\n`,
   '/src/app/todos/todos.service.ts': `import { NgEntityService } from '${OLD_ENTITY}';\nconst lazy = () => import('${OLD}');\n`,
+  '/src/app/effects.ts': `import { Actions, Effect, ofType } from '${OLD_EFFECTS}';\n`,
   '/src/app/other.ts': `import { devtools } from '@datorama/akita-ngdevtools';\nexport const x = 1;\n`,
   '/src/app/app.module.ts': `import { NgModule } from '@angular/core';
 import { AkitaNgDevtools } from '@datorama/akita-ngdevtools';
@@ -43,6 +45,9 @@ describe('schematics', () => {
     expect(pkg.dependencies['akita-to-ngrx-signals']).toMatch(/^\^\d+\.\d+\.\d+/);
     expect(pkg.dependencies['@ngrx/signals']).toBe('^19.0.0');
     expect(pkg.dependencies[OLD]).toBeUndefined();
+    expect(pkg.dependencies[OLD_EFFECTS]).toBeUndefined();
+    expect(pkg.dependencies['akita-to-ngrx-signals-ng-effects']).toBe('latest');
+    expect(tree.readContent('/src/app/effects.ts')).toContain(`'akita-to-ngrx-signals-ng-effects'`);
     expect(pkg.dependencies['@datorama/akita-ngdevtools']).toBeUndefined();
     expect(pkg.dependencies[OLD_ENTITY]).toBeUndefined();
     expect(pkg.dependencies['akita-to-ngrx-signals-ng-entity-service']).toBe('latest');

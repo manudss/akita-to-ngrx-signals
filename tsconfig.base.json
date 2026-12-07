@@ -30,6 +30,9 @@
       ],
       "akita-to-ngrx-signals-ng-router-store": [
         "packages/ng-router-store/src/index.ts"
+      ],
+      "akita-to-ngrx-signals-ng-effects": [
+        "packages/ng-effects/src/index.ts"
       ]
     }
   },

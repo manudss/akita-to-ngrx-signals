@@ -5,7 +5,7 @@
   "prefix": "akita-nx",
   "targets": {
     "build": {
-      "executor": "@nrwl/angular:package",
+      "executor": "@nx/angular:package",
       "outputs": ["{workspaceRoot}/dist/packages/ng-router-store"],
       "options": {
         "project": "packages/ng-router-store/ng-package.json"
