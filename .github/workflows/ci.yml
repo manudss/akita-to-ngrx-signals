@@ -23,7 +23,7 @@ jobs:
           cache: 'yarn'
 
       - name: Install dependencies (yarn, frozen lockfile)
-        run: yarn install --frozen-lockfile
+        run: yarn install --frozen-lockfile || yarn install --frozen-lockfile  # one retry: runners sometimes crash (bus error) while extracting
 
       - name: Install @ngrx/signals ${{ matrix.ngrx }} (compatibility matrix)
         if: matrix.ngrx != 'locked'
