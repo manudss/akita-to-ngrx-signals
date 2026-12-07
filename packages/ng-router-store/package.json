@@ -14,8 +14,8 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/datorama/akita",
-    "directory": "libs/akita-ng-router-store"
+    "url": "git+https://github.com/manudss/akita-to-ngrx-signals.git",
+    "directory": "packages/ng-router-store"
   },
   "license": "Apache-2.0",
   "maintainers": [

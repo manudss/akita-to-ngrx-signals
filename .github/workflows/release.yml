@@ -1,0 +1,55 @@
+name: 'release (npm)'
+
+# stable : push on master            -> npm dist-tag "latest" (versions x.y.z)
+# beta   : push on beta branch       -> npm dist-tag "beta"   (versions x.y.z-beta.n)
+# The version is the one written in packages/*/package.json (bump it by hand in the PR).
+# A version that is already on npm is skipped, so a re-run or a merge without version bump publishes nothing.
+# Needs the repository secret NPM_TOKEN (npm Automation token). See CONTRIBUTING.md.
+on:
+  push:
+    branches: [master, feature/use-ngrx-signal-stores]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (npm publish --dry-run, nothing is published)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # npm provenance
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'yarn'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies (yarn, frozen lockfile)
+        run: yarn install --frozen-lockfile || yarn install --frozen-lockfile
+
+      - name: Build
+        run: yarn build:all
+
+      - name: Unit tests
+        run: yarn test:all
+
+      - name: Publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          CHANNEL: ${{ github.ref_name == 'master' && 'stable' || 'beta' }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+        run: |
+          if [ "$DRY_RUN" != true ] && [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::error::NPM_TOKEN secret is missing (Settings > Secrets and variables > Actions)"; exit 1
+          fi
+          tools/publish-packages.sh

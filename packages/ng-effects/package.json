@@ -17,5 +17,10 @@
   "dependencies": {
     "ts-action": "^11.0.0",
     "ts-action-operators": "^9.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manudss/akita-to-ngrx-signals.git",
+    "directory": "packages/ng-effects"
   }
 }

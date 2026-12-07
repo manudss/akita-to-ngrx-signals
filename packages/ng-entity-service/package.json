@@ -12,8 +12,8 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/datorama/akita",
-    "directory": "libs/akita-ng-entity-service"
+    "url": "git+https://github.com/manudss/akita-to-ngrx-signals.git",
+    "directory": "packages/ng-entity-service"
   },
   "license": "Apache-2.0",
   "author": "Netanel Basal",

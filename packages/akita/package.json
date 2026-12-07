@@ -22,8 +22,8 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/datorama/akita",
-    "directory": "libs/akita"
+    "url": "git+https://github.com/manudss/akita-to-ngrx-signals.git",
+    "directory": "packages/akita"
   },
   "license": "Apache-2.0",
   "author": "Netanel Basal",

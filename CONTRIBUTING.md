@@ -129,3 +129,29 @@ Packages are published under the npm scope `@akita-to-ngrx-signals` (names live 
 | `@datorama/akita-ng-entity-service` | `@akita-to-ngrx-signals/ng-entity-service` | `packages/ng-entity-service` |
 | `@datorama/akita-ng-router-store` | `@akita-to-ngrx-signals/ng-router-store` | `packages/ng-router-store` |
 | `@datorama/akita-ng-effects` | `@akita-to-ngrx-signals/ng-effects` | `packages/ng-effects` |
+
+# Publishing to npm (maintainers)
+
+The 4 packages `@akita-to-ngrx-signals/core`, `ng-effects`, `ng-entity-service` and `ng-router-store` are published by the GitHub Actions workflow [`.github/workflows/release.yml`](.github/workflows/release.yml). Nobody publishes from a laptop.
+
+## How it works
+
+| Branch | npm dist-tag | Allowed version |
+| --- | --- | --- |
+| `master` | `latest` (stable) | `x.y.z` (no prerelease) |
+| `feature/use-ngrx-signal-stores` | `beta` | `x.y.z-beta.n` |
+
+- **Versioning is manual**: the version is the one written in `packages/*/package.json`. Bump it in the PR you merge (stable: `8.1.0`; beta: `9.0.0-beta.1`, then `9.0.0-beta.2`...).
+- On every push to one of those branches the workflow builds, runs `yarn test:all`, then publishes with `npm publish --access public --provenance --tag <latest|beta>`.
+- **No double publish**: a version already on npm is skipped. Merging without a version bump publishes nothing. The workflow stops if a stable branch has a prerelease version, or a beta branch a non-beta version, before publishing anything.
+- Run `Actions > release (npm) > Run workflow` with "Dry run" checked (default) to see what would be published, without publishing.
+- Install a beta: `yarn add @akita-to-ngrx-signals/core@beta`.
+
+## One-time setup
+
+1. On [npmjs.com](https://www.npmjs.com), make sure the organization `akita-to-ngrx-signals` exists and your account has publish rights on it.
+2. Account menu > **Access Tokens** > **Generate New Token** > **Classic Token** > type **Automation** (bypasses 2FA, which CI needs). Copy the token, it is shown once.
+3. On GitHub: repository **Settings > Secrets and variables > Actions > New repository secret**, name `NPM_TOKEN`, paste the token.
+4. Optional but recommended: **Settings > Branches**, protect `master` so that only reviewed PRs reach it.
+
+Never commit the token. The workflow reads it only from `secrets.NPM_TOKEN`.
