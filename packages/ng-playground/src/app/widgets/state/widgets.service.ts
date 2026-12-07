@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { WidgetsStore } from './widgets.store';
 import { createWidget } from './widget.model';
-import { ID } from '@akita-signals/core';
+import { ID } from 'akita-to-ngrx-signals';
 
 @Injectable({ providedIn: 'root' })
 export class WidgetsService {

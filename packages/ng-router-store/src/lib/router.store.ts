@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Store, StoreConfig, HashMap } from '@akita-signals/core';
+import { Store, StoreConfig, HashMap } from 'akita-to-ngrx-signals';
 
 export type ActiveRouteState = {
   url: string;

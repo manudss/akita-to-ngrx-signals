@@ -1,4 +1,4 @@
-import { ID } from '@akita-signals/core';
+import { ID } from 'akita-to-ngrx-signals';
 
 export type Genre = {
   id: ID;

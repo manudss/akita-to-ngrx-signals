@@ -18,6 +18,11 @@
             "glob": "*.{cjs,json}",
             "input": "tools/migration",
             "output": "migration"
+          },
+          {
+            "glob": "**/*",
+            "input": "packages/akita/schematics",
+            "output": "schematics"
           }
         ]
       }

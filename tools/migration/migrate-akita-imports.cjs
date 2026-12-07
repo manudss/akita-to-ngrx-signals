@@ -10,7 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const IGNORED_FILES = new Set(['package-names.json']);
+const IGNORED_FILES = new Set(['package-names.json', 'migrateImports.spec.ts', 'schematics.spec.ts']);
 const IGNORED_DIRS = new Set(['node_modules', 'dist', '.git', '.nx', '.angular', 'coverage', 'tmp']);
 const SOURCE_EXT = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts', '.cts', '.json', '.md', '.mdx', '.html']);
 
@@ -52,7 +52,8 @@ function rewritePackageJson(text, names) {
     if (!json[section]) continue;
     for (const { from, to } of names) {
       if (from in json[section]) {
-        json[section][to] = json[section][from];
+        // the old Akita range (e.g. ^7) means nothing for the new package
+        json[section][to] = 'latest';
         delete json[section][from];
         count++;
       }

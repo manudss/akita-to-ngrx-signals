@@ -1,4 +1,4 @@
-name: 'akita-signals CI'
+name: 'akita-to-ngrx-signals CI'
 
 on:
   push:

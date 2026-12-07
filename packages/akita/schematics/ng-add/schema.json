@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/schema",
+  "$id": "AkitaToNgrxSignalsNgAdd",
+  "title": "ng add akita-to-ngrx-signals",
+  "type": "object",
+  "properties": {
+    "path": { "type": "string", "default": "/", "description": "Folder to migrate (defaults to the whole workspace)." },
+    "skipInstall": { "type": "boolean", "default": false, "description": "Do not run the package manager install." },
+    "skipMigration": { "type": "boolean", "default": false, "description": "Only install and configure, keep the Akita imports." }
+  },
+  "required": []
+}

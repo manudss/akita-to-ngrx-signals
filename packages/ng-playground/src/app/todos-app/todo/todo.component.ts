@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
 import { UntypedFormControl } from '@angular/forms';
-import { ID } from '@akita-signals/core';
+import { ID } from 'akita-to-ngrx-signals';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { Todo } from '../state/todo.model';
 

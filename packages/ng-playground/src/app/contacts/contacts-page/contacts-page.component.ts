@@ -1,7 +1,7 @@
 import { Component, Inject, OnInit } from '@angular/core';
 import { UntypedFormControl } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { PaginatorPlugin } from '@akita-signals/core';
+import { PaginatorPlugin } from 'akita-to-ngrx-signals';
 import { combineLatest, startWith, switchMap, tap } from 'rxjs';
 import { CONTACTS_PAGINATOR } from '../state/contacts.pagination';
 import { ContactsQuery } from '../state/contacts.query';

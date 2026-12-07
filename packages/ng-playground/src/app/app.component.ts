@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { RouterQuery } from '@akita-signals/ng-router-store';
+import { RouterQuery } from 'akita-to-ngrx-signals-ng-router-store';
 
 @Component({
     selector: 'app-root',

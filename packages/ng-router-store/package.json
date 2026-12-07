@@ -1,5 +1,5 @@
 {
-  "name": "@akita-signals/ng-router-store",
+  "name": "akita-to-ngrx-signals-ng-router-store",
   "version": "8.0.0",
   "description": "Bindings to connect the Angular Router with Akita store",
   "keywords": [
@@ -25,6 +25,6 @@
   "peerDependencies": {
     "@angular/core": ">= 15.0.0",
     "rxjs": "*",
-    "@akita-signals/core": ">= 8.0.0"
+    "akita-to-ngrx-signals": ">= 8.0.0"
   }
 }

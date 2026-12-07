@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { ContactsStore, ContactState } from './contacts.store';
-import { QueryEntity } from '@akita-signals/core';
+import { QueryEntity } from 'akita-to-ngrx-signals';
 
 @Injectable({ providedIn: 'root' })
 export class ContactsQuery extends QueryEntity<ContactState> {

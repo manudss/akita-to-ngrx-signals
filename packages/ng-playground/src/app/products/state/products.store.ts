@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Product } from './products.model';
-import { EntityState, EntityStore, MultiActiveState, StoreConfig } from '@akita-signals/core';
+import { EntityState, EntityStore, MultiActiveState, StoreConfig } from 'akita-to-ngrx-signals';
 
 export type ProductsState = EntityState<Product> & MultiActiveState;
 

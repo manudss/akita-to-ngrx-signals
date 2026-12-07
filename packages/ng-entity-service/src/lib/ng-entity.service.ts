@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { EntityService, EntityState, EntityStore, getEntityType, getIDType, isDefined } from '@akita-signals/core';
+import { EntityService, EntityState, EntityStore, getEntityType, getIDType, isDefined } from 'akita-to-ngrx-signals';
 import { catchError, finalize, isObservable, Observable, of, switchMap, tap, throwError } from 'rxjs';
 import { errorAction, successAction } from './action-factory';
 import { isID } from './helpers';

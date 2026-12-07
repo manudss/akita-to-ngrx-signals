@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { QueryEntity } from '@akita-signals/core';
+import { QueryEntity } from 'akita-to-ngrx-signals';
 import { PostsStore, PostsState } from './posts.store';
 
 @Injectable({ providedIn: 'root' })

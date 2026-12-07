@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { CartStore } from './cart.store';
 import { CartQuery } from './cart.query';
 import { createCartItem } from './cart.model';
-import { ID } from '@akita-signals/core';
+import { ID } from 'akita-to-ngrx-signals';
 import { Product } from '../../products/state/products.model';
 
 @Injectable({

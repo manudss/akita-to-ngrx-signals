@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { ID } from '@akita-signals/core';
+import { ID } from 'akita-to-ngrx-signals';
 import { DashboardStore } from './dashboard.store';
 import { ProjectsStore } from './projects.store';
 import { createProject, Project, ProjectStatus } from './project.model';

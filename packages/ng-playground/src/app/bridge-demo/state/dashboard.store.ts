@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Store, StoreConfig } from '@akita-signals/core';
+import { Store, StoreConfig } from 'akita-to-ngrx-signals';
 import { ProjectStatus } from './project.model';
 
 export interface DashboardState {

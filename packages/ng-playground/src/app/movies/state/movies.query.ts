@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { combineQueries, EntityUIQuery, QueryEntity } from '@akita-signals/core';
+import { combineQueries, EntityUIQuery, QueryEntity } from 'akita-to-ngrx-signals';
 import { map } from 'rxjs';
 import { ActorsQuery } from '../actors/state/actors.query';
 import { GenresQuery } from '../genres/state/genres.query';

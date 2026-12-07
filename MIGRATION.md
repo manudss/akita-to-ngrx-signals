@@ -5,8 +5,8 @@ Akita's public API is kept. The state now lives in an `@ngrx/signals` store, so 
 ## 1. Change the imports
 
 ```sh
-npx akita-signals-migrate src          # rewrites imports and package.json deps
-npx akita-signals-migrate src --dry-run
+npx akita-to-ngrx-signals-migrate src          # rewrites imports and package.json deps
+npx akita-to-ngrx-signals-migrate src --dry-run
 ```
 
 The script rewrites `@datorama/akita`, `@datorama/akita-ng-entity-service` and `@datorama/akita-ng-router-store` (import, require, dynamic import, subpaths). The names are defined in one file, `tools/migration/package-names.json` (provisional until the final package name is chosen). `akita-ngdevtools`, `-ng-effects` and `-cli` are not migrated; the script warns about them.
@@ -39,3 +39,11 @@ Entity stores use `withEntities` natively.
 ## Class-based entities
 
 `upsert(..., { baseClass })` keeps entity class instances; see `classBased.spec.ts`.
+
+## ng add
+
+```sh
+ng add akita-to-ngrx-signals
+```
+
+Installs `akita-to-ngrx-signals` and `@ngrx/signals`, sets `experimentalDecorators` in the root tsconfig, rewrites every Akita import and dependency, and removes `@datorama/akita-ngdevtools` (its import, `AkitaNgDevtools.forRoot()` and `akitaDevtools()`; the ngrx signal store replaces it). Options: `--skip-install`, `--skip-migration`, `--path`. Run the import rewrite alone with `ng generate akita-to-ngrx-signals:migrate-imports`.

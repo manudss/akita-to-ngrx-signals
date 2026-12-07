@@ -2,7 +2,7 @@ import { TodosStore } from './todos.store';
 import { createTodo, Todo } from './todo.model';
 import { Injectable, Inject } from '@angular/core';
 import { VISIBILITY_FILTER } from '../filter/filter.model';
-import { ID, action } from '@akita-signals/core';
+import { ID, action } from 'akita-to-ngrx-signals';
 
 @Injectable({ providedIn: 'root' })
 export class TodosService {

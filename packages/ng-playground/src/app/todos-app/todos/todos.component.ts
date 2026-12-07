@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { Todo } from '../state/todo.model';
-import { ID } from '@akita-signals/core';
+import { ID } from 'akita-to-ngrx-signals';
 
 @Component({
     selector: 'app-todos',

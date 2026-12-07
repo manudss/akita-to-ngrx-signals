@@ -1,4 +1,4 @@
-import { guid, ID } from '@akita-signals/core';
+import { guid, ID } from 'akita-to-ngrx-signals';
 
 export type Todo = {
   id: ID;

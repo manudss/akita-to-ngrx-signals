@@ -1,4 +1,4 @@
-import { ID } from '@akita-signals/core';
+import { ID } from 'akita-to-ngrx-signals';
 import { Actor } from '../actors/state/actor.model';
 import { Genre } from '../genres/state/genre.model';
 

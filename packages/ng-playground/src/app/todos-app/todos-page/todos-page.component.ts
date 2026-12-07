@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { EntityStateHistoryPlugin, ID, isUndefined, StateHistoryPlugin } from '@akita-signals/core';
+import { EntityStateHistoryPlugin, ID, isUndefined, StateHistoryPlugin } from 'akita-to-ngrx-signals';
 import { map, Observable } from 'rxjs';
 import { initialFilters, VISIBILITY_FILTER } from '../filter/filter.model';
 import { Todo } from '../state/todo.model';

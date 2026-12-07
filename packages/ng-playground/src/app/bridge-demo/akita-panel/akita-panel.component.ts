@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ID } from '@akita-signals/core';
+import { ID } from 'akita-to-ngrx-signals';
 import { BridgeDemoService } from '../state/bridge-demo.service';
 import { ProjectsQuery } from '../state/projects.query';
 import { DashboardQuery } from '../state/dashboard.query';

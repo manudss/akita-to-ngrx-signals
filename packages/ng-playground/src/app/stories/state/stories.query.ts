@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { StoriesStore, StoriesState } from './stories.store';
-import { QueryEntity } from '@akita-signals/core';
+import { QueryEntity } from 'akita-to-ngrx-signals';
 
 @Injectable({
   providedIn: 'root'

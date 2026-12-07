@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Observable } from 'rxjs';
-import { DirtyCheckPlugin, EntityDirtyCheckPlugin, ID } from '@akita-signals/core';
+import { DirtyCheckPlugin, EntityDirtyCheckPlugin, ID } from 'akita-to-ngrx-signals';
 import { resetId, Widget } from './state/widget.model';
 import { WidgetsService } from './state/widgets.service';
 import { WidgetsQuery } from './state/widgets.query';

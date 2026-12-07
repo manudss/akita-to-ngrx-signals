@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { AuthState, AuthStore } from './auth.store';
-import { Query } from '@akita-signals/core';
+import { Query } from 'akita-to-ngrx-signals';
 
 @Injectable({ providedIn: 'root' })
 export class AuthQuery extends Query<AuthState> {

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { EntityState, EntityStore, StoreConfig } from '@akita-signals/core';
+import { EntityState, EntityStore, StoreConfig } from 'akita-to-ngrx-signals';
 import { Post } from './post.model';
 
 export interface PostsState extends EntityState<Post, number> {}
