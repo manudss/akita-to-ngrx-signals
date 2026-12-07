@@ -42,7 +42,7 @@ The `signal-store.ts` file uses **extensive TypeScript overloads** (up to 15 fea
 
 | Task | Command |
 |------|---------|
-| Install dependencies | `yarn install` (Yarn 1.22.x, Node 20.16.x) |
+| Install dependencies | `yarn install` (Yarn 1.22.x, Node >= 20.16) |
 | Build ngrx-signals | `nx build ngrx-signals` |
 | Build all libs | `nx run-many --target=build --all --exclude=ng-playground` |
 | Test ngrx-signals | `nx test ngrx-signals` |
@@ -63,6 +63,6 @@ The `signal-store.ts` file uses **extensive TypeScript overloads** (up to 15 fea
 - **Formatting:** Prettier 2.6
 - **TypeScript:** Strict mode is OFF (`strict: false`, `noImplicitAny: false`, `strictNullChecks: false`)
 - **Default branch:** `master`
-- **Package manager:** Yarn 1 (classic) — do not use npm or Yarn Berry
-- **Volta** pins Node 20.16.0 and Yarn 1.22.19
+- **Package manager:** Yarn 1 (classic), `yarn.lock` is the only lockfile (no package-lock.json). Do not use npm or Yarn Berry
+- **Volta** pins Node 20.16.0 and Yarn 1.22.x
 

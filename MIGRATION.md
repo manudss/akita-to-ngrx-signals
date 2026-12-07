@@ -11,7 +11,7 @@ npx akita-to-ngrx-signals-migrate src --dry-run
 
 The script rewrites `@datorama/akita`, `@datorama/akita-ng-entity-service` and `@datorama/akita-ng-router-store` (import, require, dynamic import, subpaths). The names are defined in one file, `tools/migration/package-names.json` (provisional until the final package name is chosen). `akita-ngdevtools`, `-ng-effects` and `-cli` are not migrated; the script warns about them.
 
-Then run your package manager install. `@ngrx/signals` ^19 and `@angular/core` >= 19 are peer dependencies.
+Then run your package manager install (`yarn install` or `npm install`, in your own app). `@ngrx/signals` ^19 and `@angular/core` >= 19 are peer dependencies. (This repository itself is yarn only.)
 
 ## 2. Use the signal store directly
 

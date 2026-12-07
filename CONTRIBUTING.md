@@ -4,7 +4,7 @@
 
 # Getting Started
 
-- Make sure you have [yarn](https://yarnpkg.com/) installed.
+- This repo uses **yarn 1 (classic)** only. Install [yarn](https://yarnpkg.com/). Do not use `npm install`: there is no package-lock.json, `yarn.lock` is the only lockfile (CI runs `yarn install --frozen-lockfile`).
 - Akita is a monorepo built using [Nx workspace](https://nx.dev/).
   - Optionally you can install [@nrwl/cli](https://yarnpkg.com/package/@nrwl/cli) (`yarn global add @nrwl/cli`), otherwise you can just run the NPM scripts provided, see [package.json](package.json).
 
