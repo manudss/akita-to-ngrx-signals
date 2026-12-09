@@ -1,13 +1,13 @@
 name: 'release (npm)'
 
 # stable : push on master            -> npm dist-tag "latest" (versions x.y.z)
-# beta   : push on beta branch       -> npm dist-tag "beta"   (versions x.y.z-beta.n)
+# beta   : push on the dedicated "beta" branch      -> npm dist-tag "beta"   (versions x.y.z-beta.n)
 # The version is the one written in packages/*/package.json (bump it by hand in the PR).
 # A version that is already on npm is skipped, so a re-run or a merge without version bump publishes nothing.
 # Needs the repository secret NPM_TOKEN (npm Automation token). See CONTRIBUTING.md.
 on:
   push:
-    branches: [master, feature/use-ngrx-signal-stores]
+    branches: [master, beta]
   workflow_dispatch:
     inputs:
       dry_run:

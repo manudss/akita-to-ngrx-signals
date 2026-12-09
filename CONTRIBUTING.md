@@ -139,12 +139,13 @@ The 4 packages `@akita-to-ngrx-signals/core`, `ng-effects`, `ng-entity-service` 
 | Branch | npm dist-tag | Allowed version |
 | --- | --- | --- |
 | `master` | `latest` (stable) | `x.y.z` (no prerelease) |
-| `feature/use-ngrx-signal-stores` | `beta` | `x.y.z-beta.n` |
+| `beta` | `beta` | `x.y.z-beta.n` |
 
 - **Versioning is manual**: the version is the one written in `packages/*/package.json`. Bump it in the PR you merge (stable: `8.1.0`; beta: `9.0.0-beta.1`, then `9.0.0-beta.2`...).
 - On every push to one of those branches the workflow builds, runs `yarn test:all`, then publishes with `npm publish --access public --provenance --tag <latest|beta>`.
 - **No double publish**: a version already on npm is skipped. Merging without a version bump publishes nothing. The workflow stops if a stable branch has a prerelease version, or a beta branch a non-beta version, before publishing anything.
 - Run `Actions > release (npm) > Run workflow` with "Dry run" checked (default) to see what would be published, without publishing.
+- The `beta` branch is a dedicated branch (not a feature branch): create it once from the code to preview (`git push origin <source>:refs/heads/beta`), then merge or push work into it. Beta versions use the `-beta.n` suffix.
 - Install a beta: `yarn add @akita-to-ngrx-signals/core@beta`.
 
 ## One-time setup
