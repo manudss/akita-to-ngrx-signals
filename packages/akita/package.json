@@ -1,6 +1,6 @@
 {
   "name": "@akita-to-ngrx-signals/core",
-  "version": "8.0.1",
+  "version": "9.0.0-beta.1",
   "description": "A Reactive State Management Tailored-Made for JS Applications",
   "keywords": [
     "angular",
