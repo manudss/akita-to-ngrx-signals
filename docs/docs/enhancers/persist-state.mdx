@@ -7,7 +7,7 @@ The `persistState()` function gives you the ability to persist some of the appâ€
 To use it you should call the `persistState()` function. Here's an example of Angular's main file:
 
 ```ts title="main.ts"
-import { persistState } from '@datorama/akita';
+import { persistState } from '@akita-to-ngrx-signals/core';
 
 const storage = persistState();
 
@@ -39,7 +39,7 @@ export class TodosService {
 Stop sync the state:
 
 ```ts
-import { PersistState } from '@datorama/akita';
+import { PersistState } from '@akita-to-ngrx-signals/core';
 
 export class TodosService {
   constructor(@Inject('persistStorage') private persistStorage: PersistState) {}
@@ -73,7 +73,7 @@ To store an [entityUIStore](ui.mdx#entity-ui-state) you need to add `UI/{storeNa
 By default the whole state is saved to storage, use this param to include only the data you need.
 
 ```ts
-import { persistState, PersistStateSelectFn } from '@datorama/akita';
+import { persistState, PersistStateSelectFn } from '@akita-to-ngrx-signals/core';
 
 const selectToken: PersistStateSelectFn<AuthState> = (state) => ({ token: state.token });
 selectToken.storeName = 'auth';
@@ -252,7 +252,7 @@ persistState({ include: ['auth.token', 'todos'], storage: localForage });
 Akita also exposes the `selectPersistStateInit` observable. This observable emits after Akita initialized the stores based on the storage's value. For example:
 
 ```ts
-import { selectPersistStateInit } from '@datorama/akita';
+import { selectPersistStateInit } from '@akita-to-ngrx-signals/core';
 
 export class AuthGuard {
   constructor(private router: Router, private authQuery: AuthQuery) {}

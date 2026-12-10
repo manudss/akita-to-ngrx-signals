@@ -8,7 +8,7 @@ In dev mode, Akita will deep freeze the store's value to avoid store mutations. 
 In production, you should **disable** this feature by calling the `enableAkitaProdMode()` function in order to get the store to operate optimally:
 
 ```ts
-import { enableAkitaProdMode } from '@datorama/akita';
+import { enableAkitaProdMode } from '@akita-to-ngrx-signals/core';
 
 if (environment.production) {
   enableAkitaProdMode();

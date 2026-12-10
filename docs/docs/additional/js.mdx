@@ -5,7 +5,7 @@ title: Plain JS Usage
 Akita can work with any framework and can be used with plain JS. Here's an [example](https://github.com/datorama/akita/tree/master/apps/svelte-todo) that uses [Svelte](https://github.com/sveltejs/svelte) and Akita functional creation methods:
 
 ```js
-import { createStore, createQuery } from '@datorama/akita';
+import { createStore, createQuery } from '@akita-to-ngrx-signals/core';
 
 export const store = createStore({ count: 0 }, { name: 'counter' });
 export const query = createQuery(store);

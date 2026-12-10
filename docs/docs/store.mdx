@@ -7,7 +7,7 @@ The `Store` is a single object which contains the store state and serves as the 
 To create a store, you need to extend Akita's `Store`, passing the type as well as its initial state:
 
 ```ts title="session.store.ts"
-import { Store, StoreConfig } from '@datorama/akita';
+import { Store, StoreConfig } from '@akita-to-ngrx-signals/core';
 
 export interface SessionState {
    token: string;

@@ -2,17 +2,14 @@
 title: Installation
 ---
 
-Install from the NPM repository using yarn or npm:
+For Angular 19–22, run the schematic after the desired version is available in the npm registry:
 
 ```bash
-yarn add @datorama/akita
+ng add @akita-to-ngrx-signals/core
 ```
 
-```bash
-npm install @datorama/akita
-```
+It selects the matching NgRx major and can rewrite imports from the upstream packages. See the [migration guide](https://github.com/manudss/akita-to-ngrx-signals#readme). To install manually, add the core package and the NgRx Signals major that matches your Angular major. For example, on Angular 22:
 
-Angular Applications:
 ```bash
-ng add @datorama/akita
+yarn add @akita-to-ngrx-signals/core @ngrx/signals@^22
 ```

@@ -54,7 +54,7 @@ import {
   EntityStore, 
   EntityUIStore, 
   StoreConfig } 
-from '@datorama/akita';
+from '@akita-to-ngrx-signals/core';
 
 export type MovieUI = {
   isOpen: boolean;
@@ -78,7 +78,7 @@ export class MoviesStore extends EntityStore<MoviesState> {
 ```
 
 ```ts title="movies.query.ts"
-import { EntityUIQuery, ID, QueryEntity } from '@datorama/akita';
+import { EntityUIQuery, ID, QueryEntity } from '@akita-to-ngrx-signals/core';
 
 export class MoviesQuery extends QueryEntity<MoviesState> {
   ui: EntityUIQuery<MoviesUIState>;

@@ -46,6 +46,8 @@ Entity stores use `withEntities` natively.
 ng add @akita-to-ngrx-signals/core
 ```
 
+The schematic selects NgRx 19–22 to match the Angular major. It preserves an existing NgRx dependency, warns when the Angular version cannot be inferred, and stops rather than guessing when the detected major is outside the supported range. When run from a beta of the core package, it selects the beta tag for migrated companion packages.
+
 Installs `@akita-to-ngrx-signals/core` and `@ngrx/signals`, sets `experimentalDecorators` in the root tsconfig, rewrites every Akita import and dependency, and removes `@datorama/akita-ngdevtools` (its import, `AkitaNgDevtools.forRoot()` and `akitaDevtools()`; the ngrx signal store replaces it). Options: `--skip-install`, `--skip-migration`, `--path`. Run the import rewrite alone with `ng generate @akita-to-ngrx-signals/core:migrate-imports`.
 
 ## Packages
