@@ -2,10 +2,12 @@
  * Akita contract that must hold for every supported @ngrx/signals version (19.0 to latest).
  * Run on each version by the CI matrix.
  */
-import { signalState } from '@ngrx/signals';
+import { Injector, runInInjectionContext, signal } from '@angular/core';
+import { patchState, signalState, watchState } from '@ngrx/signals';
 import { EntityStore } from '../lib/entityStore';
 import { Store } from '../lib/store';
 import { StoreConfig } from '../lib/storeConfig';
+import { replaceState } from '../lib/stateSource';
 
 class Item {
   meta = { tag: 'a' };
@@ -128,5 +130,91 @@ describe('deepFreezeFn is the only freezing function', () => {
     const mine = new Special();
     s._setState({ a: 2, mine } as any);
     expect(Object.isFrozen(mine)).toBe(false);
+  });
+});
+
+describe('replace and notification bridge', () => {
+  it('notifies NgRx and Akita once, with only the final keys', () => {
+    const store = new PlainStore();
+    const seenByAkita: any[] = [];
+    const seenByNgRx: any[] = [];
+    const injector = Injector.create({ providers: [] });
+    const watch = watchState(store.signalStore, (state) => seenByNgRx.push(state), { injector });
+    const sub = store._select((state) => state).subscribe((state) => seenByAkita.push(state));
+    try {
+      store._setState(() => ({ c: 3, a: 5 }));
+      expect(seenByAkita.slice(1)).toEqual([{ a: 5, c: 3 }]);
+      expect(seenByNgRx.slice(1)).toEqual([{ a: 5, c: 3 }]);
+    } finally {
+      sub.unsubscribe();
+      watch.destroy();
+      injector.destroy();
+      store.destroy();
+    }
+  });
+
+  it('keeps an existing NgRx slice accessor connected after removing and restoring its key', () => {
+    const store = new PlainStore();
+    const b = store.signalStore.b;
+    expect(b()).toBe(2);
+    store._setState(() => ({ a: 5 }));
+    expect(b()).toBeUndefined();
+    store._setState(() => ({ a: 5, b: 9 }));
+    expect(b()).toBe(9);
+    store.destroy();
+  });
+
+  it('rejects a foreign object with its own dictionary of signals', () => {
+    const misleading = Symbol('STATE_SOURCE');
+    expect(() => replaceState({ [misleading]: { a: signal(1) } }, { a: 2 })).toThrow(/no supported writable state source/);
+  });
+
+  it('flushes an outer batch even when an inner mutation throws', () => {
+    class BatchStore extends Store<{ value: number }> {
+      writeAndFail(error: Error) {
+        this._batch(() => this._batch(() => {
+          patchState(this.signalStore, { value: 1 });
+          throw error;
+        }));
+      }
+    }
+    const store = new BatchStore({ value: 0 }, { name: 'contractBatch' });
+    const seen: number[] = [];
+    store._select((s) => s.value).subscribe((value) => seen.push(value));
+    const error = new Error('mutation failed');
+    expect(() => store.writeAndFail(error)).toThrow(error);
+    expect(seen).toEqual([0, 1]);
+    store.update({ value: 2 });
+    expect(seen).toEqual([0, 1, 2]);
+    store.destroy();
+  });
+
+  it('completes Akita subscribers when the Angular injector is destroyed', () => {
+    const injector = Injector.create({ providers: [] });
+    const store = runInInjectionContext(injector, () => new Store({ a: 1 }, { name: 'contractDI' }));
+    const seen: number[] = [];
+    const complete = jest.fn();
+    store._select((s) => s.a).subscribe({ next: (a) => seen.push(a), complete });
+    store.update({ a: 2 });
+    injector.destroy();
+    patchState(store.signalStore, { a: 3 });
+    expect(seen).toEqual([1, 2]);
+    expect(complete).toHaveBeenCalledTimes(1);
+    store.destroy();
+  });
+
+  it('uses a replacement returned by deepFreezeFn as the reset baseline', () => {
+    const store = new Store({ value: 0 }, {
+      name: 'contractResetBaseline',
+      resettable: true,
+      deepFreezeFn: (state) => state.value === 0 ? { value: 1 } : state,
+    });
+    const freeze = jest.spyOn(store, 'deepFreeze', 'get').mockReturnValue((state) => state);
+    expect(store.getValue().value).toBe(1);
+    store.update({ value: 2 });
+    store.reset();
+    expect(store.getValue().value).toBe(1);
+    freeze.mockRestore();
+    store.destroy();
   });
 });

@@ -39,8 +39,8 @@ function rewriteText(text, names) {
   return { text: out, count };
 }
 
-/** package.json: rename dependency keys, keep the version range. */
-function rewritePackageJson(text, names) {
+/** Rename legacy package.json dependency keys and use the selected release channel. */
+function rewritePackageJson(text, names, distTag = 'latest') {
   let json;
   try {
     json = JSON.parse(text);
@@ -53,7 +53,7 @@ function rewritePackageJson(text, names) {
     for (const { from, to } of names) {
       if (from in json[section]) {
         // the old Akita range (e.g. ^7) means nothing for the new package
-        json[section][to] = 'latest';
+        if (!(to in json[section])) json[section][to] = distTag;
         delete json[section][from];
         count++;
       }
