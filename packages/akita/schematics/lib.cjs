@@ -80,7 +80,7 @@ function setDependency(tree, name, range) {
 }
 
 /** Rewrites every Akita reference under `root`. Returns the files changed and unknown @datorama/akita-* names. */
-function migrateTree(tree, root = '/') {
+function migrateTree(tree, root = '/', distTag = 'latest') {
   const changed = [];
   const unknown = new Set();
   const devtoolsManual = [];
@@ -107,7 +107,7 @@ function migrateTree(tree, root = '/') {
       extra = d.removed;
       if (d.leftover) devtoolsManual.push(norm);
     }
-    const res = norm.endsWith('/package.json') ? rewritePackageJson(text, names) : rewriteText(text, names);
+    const res = norm.endsWith('/package.json') ? rewritePackageJson(text, names, distTag) : rewriteText(text, names);
     for (const m of res.text.matchAll(/@datorama\/akita[\w-]*/g)) {
       if (m[0] !== DEVTOOLS && !names.some((n) => n.from === m[0])) unknown.add(m[0]);
     }

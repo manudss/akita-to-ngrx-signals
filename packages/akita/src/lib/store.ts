@@ -56,6 +56,7 @@ export class Store<S extends object = any> {
   /** Notification stream only: the state itself always lives in the signal store. */
   private changes$ = new Subject<StoreSnapshotAction | undefined>();
   private watcher?: { destroy(): void };
+  private stopWatching?: () => void;
   private inTransaction = false;
   private batchDepth = 0;
   private pendingChange = false;
@@ -208,6 +209,7 @@ export class Store<S extends object = any> {
       const _newState = newState(this._value());
       stateToUpdate = this._freezeInDev(_newState);
     } else {
+      // The internal direct-object form deliberately bypasses Akita freezing, as in Akita.
       stateToUpdate = newState;
     }
 
@@ -226,9 +228,9 @@ export class Store<S extends object = any> {
       mutate();
     } finally {
       this.batchDepth--;
-    }
-    if (this.batchDepth === 0 && this.pendingChange) {
-      this.flushChange();
+      if (this.batchDepth === 0 && this.pendingChange) {
+        this.flushChange();
+      }
     }
   }
 
@@ -251,7 +253,7 @@ export class Store<S extends object = any> {
 
   /**
    *
-   * Update the store's value
+   * Update the store's value. In dev mode, nested objects shared with the stored state can be frozen.
    *
    * @example
    *
@@ -309,12 +311,12 @@ export class Store<S extends object = any> {
       dispatchDeleted(this.storeName);
       this.setHasCache(false);
       this.cache.active.complete();
-      this.watcher?.destroy();
-      this.changes$.complete();
+      this.stopWatching?.();
     }
   }
 
   private onInit(initialState: S) {
+    initialState = this._freezeInDev(initialState);
     __stores__[this.storeName] = this;
     this.createSignalStores(initialState);
 
@@ -342,7 +344,6 @@ export class Store<S extends object = any> {
   }
 
   private createSignalStores(initialState: S) {
-    initialState = this._freezeInDev(initialState);
     const signalInitialState = this._filterInitialStateForSignalStore(initialState);
     const storeArgs: unknown[] = [
       { providedIn: null, protectedState: false },
@@ -360,20 +361,26 @@ export class Store<S extends object = any> {
    */
   private _setupWatchState() {
     let injector: Injector;
+    let destroyRef: DestroyRef | undefined;
+    let ownedInjector: ReturnType<typeof Injector.create> | undefined;
     try {
       injector = inject(Injector);
-    } catch {
-      // Outside an injection context (plain TS use): a minimal injector is enough for watchState.
-      injector = Injector.create({ providers: [{ provide: DestroyRef, useValue: { onDestroy: () => () => undefined } }] });
+      destroyRef = inject(DestroyRef);
+    } catch (error) {
+      // Angular NG0203 is the only expected error for plain TypeScript construction.
+      if (error?.code !== -203) throw error;
     }
-    let initialCall = true;
+    if (!destroyRef) {
+      ownedInjector = Injector.create({ providers: [] });
+      injector = ownedInjector;
+    }
+
+    let ready = false;
     this.watcher = watchState(
       this._signalStore,
       () => {
-        if (initialCall) {
-          initialCall = false;
-          return;
-        }
+        // Ignore setup notifications. New Akita subscriptions already read the current state.
+        if (!ready) return;
         this.pendingChange = true;
         if (this.batchDepth === 0) {
           this.flushChange();
@@ -381,6 +388,20 @@ export class Store<S extends object = any> {
       },
       { injector }
     );
+    ready = true;
+    const stop = () => {
+      this.stopWatching = undefined;
+      this.watcher?.destroy();
+      this.watcher = undefined;
+      this.changes$.complete();
+    };
+    const unregister = destroyRef?.onDestroy(stop);
+    this.stopWatching = () => {
+      unregister?.();
+      stop();
+      // This injector is owned by the bridge, never the caller's injector.
+      (ownedInjector as { destroy?: () => void })?.destroy?.();
+    };
   }
 
   private flushChange() {

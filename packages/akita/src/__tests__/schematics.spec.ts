@@ -6,6 +6,8 @@ import * as path from 'path';
 
 // Fictional Angular project, written with the old package name on purpose.
 const OLD = '@datorama/akita';
+const packageVersion = require('../../package.json').version as string;
+const expectedDistTag = packageVersion.includes('-beta.') ? 'beta' : 'latest';
 const OLD_ENTITY = '@datorama/akita-ng-entity-service';
 const OLD_EFFECTS = '@datorama/akita-ng-effects';
 
@@ -48,6 +50,43 @@ describe('schematics', () => {
     expect(JSON.parse(out.readContent('/package.json')).dependencies['@ngrx/signals']).toBe('^21.0.0');
   });
 
+  it('warns when an Angular tag prevents version detection', async () => {
+    const tree = project();
+    const pkg = JSON.parse(tree.readContent('/package.json'));
+    pkg.dependencies['@angular/core'] = 'next';
+    tree.overwrite('/package.json', JSON.stringify(pkg));
+    const warnings: string[] = [];
+    const sub = runner.logger.subscribe((entry) => { if (entry.level === 'warn') warnings.push(entry.message); });
+    try {
+      const out = await runner.runSchematic('ng-add', { skipInstall: true }, tree);
+      expect(JSON.parse(out.readContent('/package.json')).dependencies['@ngrx/signals']).toBe('^19.0.0');
+      expect(warnings.some((msg) => msg.includes('Could not infer the Angular major'))).toBe(true);
+    } finally {
+      sub.unsubscribe();
+    }
+  });
+
+  it('rejects unsupported Angular majors instead of installing NgRx 19', async () => {
+    const tree = project();
+    const pkg = JSON.parse(tree.readContent('/package.json'));
+    pkg.dependencies['@angular/core'] = '^23.0.0';
+    tree.overwrite('/package.json', JSON.stringify(pkg));
+    await expect(runner.runSchematic('ng-add', { skipInstall: true }, tree)).rejects.toThrow('Unsupported Angular major: 23');
+  });
+
+  it('logs an unreadable manifest and aborts', async () => {
+    const tree = project();
+    tree.overwrite('/package.json', '{');
+    const errors: string[] = [];
+    const sub = runner.logger.subscribe((entry) => { if (entry.level === 'error') errors.push(entry.message); });
+    try {
+      await expect(runner.runSchematic('ng-add', { skipInstall: true }, tree)).rejects.toThrow();
+      expect(errors.some((msg) => msg.includes('Unable to read /package.json'))).toBe(true);
+    } finally {
+      sub.unsubscribe();
+    }
+  });
+
   it('ng-add installs deps, configures tsconfig and migrates all imports', async () => {
     const tree = await runner.runSchematic('ng-add', { skipInstall: true }, project());
     const pkg = JSON.parse(tree.readContent('/package.json'));
@@ -55,11 +94,11 @@ describe('schematics', () => {
     expect(pkg.dependencies['@ngrx/signals']).toBe('^19.0.0');
     expect(pkg.dependencies[OLD]).toBeUndefined();
     expect(pkg.dependencies[OLD_EFFECTS]).toBeUndefined();
-    expect(pkg.dependencies['@akita-to-ngrx-signals/ng-effects']).toBe('latest');
+    expect(pkg.dependencies['@akita-to-ngrx-signals/ng-effects']).toBe(expectedDistTag);
     expect(tree.readContent('/src/app/effects.ts')).toContain(`'@akita-to-ngrx-signals/ng-effects'`);
     expect(pkg.dependencies['@datorama/akita-ngdevtools']).toBeUndefined();
     expect(pkg.dependencies[OLD_ENTITY]).toBeUndefined();
-    expect(pkg.dependencies['@akita-to-ngrx-signals/ng-entity-service']).toBe('latest');
+    expect(pkg.dependencies['@akita-to-ngrx-signals/ng-entity-service']).toBe(expectedDistTag);
     expect(JSON.parse(tree.readContent('/tsconfig.json')).compilerOptions.experimentalDecorators).toBe(true);
     expect(tree.readContent('/src/app/todos/todos.store.ts')).toContain(`from '@akita-to-ngrx-signals/core'`);
     expect(tree.readContent('/src/app/todos/todos.service.ts')).toContain(`from '@akita-to-ngrx-signals/ng-entity-service'`);

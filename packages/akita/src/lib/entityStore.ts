@@ -112,7 +112,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
   /**
    * Override _setState to properly route entity and non-entity state updates.
    * Entity fields (entities hashmap, ids) → ngrx entity updaters (source of truth)
-   * Non-entity fields → completely replaced using STATE_SOURCE.set to match Akita semantics
+   * Non-entity fields → completely replaced to match Akita semantics
    */
   _setState(newState: ((state: Readonly<S>) => S) | S, _dispatchAction = true) {
     const stateToUpdate: S = isFunction(newState) ? this._freezeInDev((newState as any)(this._value())) : newState;
@@ -147,7 +147,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
           ...nonEntityState,
         });
       }
-      this._freezeEntitiesInDev();
+      if (hasEntityChanges) this._freezeEntitiesInDev(ids || Object.keys(entities || {}));
     });
   }
 
@@ -157,24 +157,23 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
   }
 
   /** Entity mutations go straight to the signal store (source of truth), grouped in one notification. */
-  private _patchEntities(mutateFn: () => void, dispatchAction = true) {
-    this._setStateFlag(dispatchAction);
+  private _patchEntities(mutateFn: () => void, touchedIds: Iterable<unknown> = []) {
+    this._setStateFlag(true);
     this._batch(() => {
       mutateFn();
-      this._freezeEntitiesInDev();
+      this._freezeEntitiesInDev(touchedIds);
     });
   }
 
   /**
-   * Dev mode: freeze every stored entity with the store's deepFreeze function (see `_freezeInDev`).
-   * Entities that are already frozen are skipped, so the cost is one check per entity.
+   * Dev mode: visit only entities touched by a mutation (already frozen entities are skipped).
    */
-  private _freezeEntitiesInDev() {
+  private _freezeEntitiesInDev(ids: Iterable<unknown>) {
     if (!__DEV__) return;
     const map = (getState(this._signalStore) as any).entityMap;
     if (!map) return;
-    for (const id of Object.keys(map)) {
-      const entity = map[id];
+    for (const id of ids) {
+      const entity = map[String(id)];
       if (entity !== null && typeof entity === 'object' && !Object.isFrozen(entity)) {
         this.deepFreeze(entity);
       }
@@ -229,7 +228,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
     this._patchEntities(() => {
       patchState(this._signalStore, setAllEntities(orderedEntities, { selectId: this._selectId }));
       patchState(this._signalStore, { loading: newState.loading, active: activeId } as any);
-    });
+    }, newState.ids);
 
     if (this.hasInitialUIState()) {
       this.handleUICreation();
@@ -273,7 +272,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         patchState(this._signalStore, addEntitiesNgrx(newEntities, { selectId: this._selectId }));
       }
       patchState(this._signalStore as any, { loading: options.loading });
-    });
+    }, addedIds);
 
     if (this.hasInitialUIState()) {
       this.handleUICreation(true);
@@ -338,6 +337,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         };
 
     let updatedState: S;
+    const touchedIds = ids.slice();
     this._patchEntities(() => {
       updatedState = updateEntities<S, EntityType>({
         idKey: this.idKey,
@@ -347,6 +347,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         newStateOrFn,
         producerFn: this._producerFn,
         onEntityIdChanges: (oldId: IDType, newId: IDType) => {
+          touchedIds.push(newId);
           entityIdChanged = { oldId, newId };
           this.entityIdChanges.next({ ...entityIdChanged, pending: true });
         },
@@ -357,9 +358,9 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         // This is critical for reference equality tests (ids.toBe(idsBeforeUpdate))
         const currentSigState = getState(this._signalStore) as any;
         const newEntityMap = { ...currentSigState.entityMap };
-        for (const id of (updatedState as any).ids) {
+        for (const id of ids) {
           const entity = (updatedState as any).entities[id];
-          if (entity !== undefined) {
+          if (Object.prototype.hasOwnProperty.call((updatedState as any).entities, id) && entity !== undefined) {
             newEntityMap[String(id)] = entity;
           }
         }
@@ -374,7 +375,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         const entityArray = (updatedState as any).ids.map((id) => (updatedState as any).entities[id]).filter(Boolean) as EntityType[];
         patchState(this._signalStore, setAllEntities(entityArray, { selectId: this._selectId }));
       }
-    });
+    }, touchedIds);
 
     if (entityIdChanged) {
       this.entityIdChanges.next({ ...entityIdChanged, pending: false });
@@ -489,7 +490,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         patchState(this._signalStore, updateEntity({ id: entity[this.idKey] as any, changes: entity as any }));
       }
       patchState(this._signalStore as any, { loading: !!options.loading });
-    });
+    }, [...addedIds, ...updatedIds]);
 
     updatedIds.length && this.entityActions.next({ type: EntityActions.Update, ids: updatedIds });
     addedIds.length && this.entityActions.next({ type: EntityActions.Add, ids: addedIds });
@@ -517,7 +518,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         const entity = { ...newState, [this.idKey]: id } as EntityType;
         patchState(this._signalStore, setEntity(entity, { selectId: this._selectId }));
       }
-    });
+    }, toArray);
   }
 
   /**
