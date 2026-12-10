@@ -5,7 +5,7 @@ Akita's public API is kept. The state now lives in an `@ngrx/signals` store, so 
 ## Migrate now, with built tarballs
 
 1. Build the `beta` tarballs and add them to your app as described in [installation](docs/docs/installation.mdx). Keep the resulting `file:` entries and the matching Angular/NgRx majors.
-2. Update the source imports using the table below. You can preview the import rewrite with `yarn exec akita-to-ngrx-signals-migrate src --dry-run`; remove `--dry-run` to apply it under `src` only. For source in another directory, give its path instead.
+2. Update the source imports using the table below. You can preview the import rewrite with `yarn exec akita-to-ngrx-signals-migrate src -- --dry-run`; remove `-- --dry-run` to apply it under `src` only. For source in another directory, give its path instead.
 3. Remove any legacy dependencies still listed in your app's `package.json`, including the retired DevTools module and its setup. Reinstall with Yarn, build, and run your app's tests. If you use `@StoreConfig`, enable `experimentalDecorators` in `tsconfig.json`.
 
 For the new Signal APIs and the way they share state with Akita queries, see [how the bridge works](docs/docs/signal-store.mdx).
