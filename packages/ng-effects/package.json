@@ -1,7 +1,7 @@
 {
   "name": "@akita-to-ngrx-signals/ng-effects",
   "version": "1.0.7",
-  "description": "Akita effects (same public API as @datorama/akita-ng-effects) running on @akita-to-ngrx-signals/core",
+  "description": "Akita effects for Angular applications using @akita-to-ngrx-signals/core",
   "keywords": [
     "angular",
     "akita",

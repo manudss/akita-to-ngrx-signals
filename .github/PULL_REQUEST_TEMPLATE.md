@@ -2,7 +2,7 @@
 
 Please check if your PR fulfills the following requirements:
 
-- [ ] The commit message follows our guidelines: https://github.com/datorama/akita/blob/master/CONTRIBUTING.md#commit
+- [ ] The commit message follows our guidelines: [commit guidelines](https://github.com/manudss/akita-to-ngrx-signals/blob/beta/CONTRIBUTING.md#commit-message-guidelines)
 - [ ] Tests for the changes have been added (for bug fixes / features)
 - [ ] Docs have been added / updated (for bug fixes / features)
 

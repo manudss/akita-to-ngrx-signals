@@ -1,0 +1,48 @@
+---
+title: How the SignalStore bridge works
+---
+
+## One store, two ways to read it
+
+NgRx SignalStore owns the state. `Store.update()` writes to that store, and Akita queries read the same state. Keep `query.select()` for RxJS and use `query.selectSignal()` for Angular templates or computed values. For direct NgRx interop, use `store.signalStore`; a `patchState()` on it is visible to Akita observers.
+
+```ts
+import { Query, Store } from '@akita-to-ngrx-signals/core';
+import { patchState } from '@ngrx/signals';
+
+const store = new Store<{ count: number }>({ count: 0 }, { name: 'counter' });
+const query = new Query(store);
+const count$ = query.select('count'); // Observable<number>, for RxJS or the async pipe
+const count = query.selectSignal((state) => state.count); // Signal<number>, read with count()
+
+store.update((state) => ({ count: state.count + 1 }));
+patchState(store.signalStore, { count: 5 });
+// Both selectors now read 5. In an Angular template: {{ count() }}
+```
+
+Use the Akita methods for operations that need Akita-specific behavior such as actions, cache or active entity bookkeeping. NgRx's `patchState` merges fields; it is not a substitute for a full Akita snapshot restore.
+
+## Add custom NgRx features
+
+Pass NgRx features in `signalFeatures`, either in the store options or in `@StoreConfig`. Features run on the same underlying store. When they inject Angular services, construct the Akita store in an Angular injection context, for example with an Angular provider factory.
+
+```ts
+import { Store } from '@akita-to-ngrx-signals/core';
+import { patchState, withMethods } from '@ngrx/signals';
+
+const counter = new Store<{ count: number }>({ count: 0 }, {
+  name: 'custom-counter',
+  signalFeatures: [withMethods((store) => ({
+    clear: () => patchState(store, { count: 0 }),
+  }))],
+});
+
+counter.update({ count: 7 });
+counter.signalStore.clear();
+```
+
+## Collections and lifecycle
+
+`EntityStore` uses NgRx `withEntities` underneath. Akita still exposes its entity map as `entities` and the ordered IDs as `ids`. Use `add`, `update`, `remove`, and `QueryEntity` as before. `selectAllSignal()`, `selectEntitySignal(id)` and `selectCountSignal()` are the signal counterparts. Prefer Akita's entity methods so its hooks, actions and active state keep working as expected.
+
+Akita groups its notifications for multi-step operations and transactions. When Angular destroys the store's injection context, `select()` subscriptions complete. If you create a store manually outside Angular, call `store.destroy()` when you are done.

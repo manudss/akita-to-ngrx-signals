@@ -1,7 +1,3 @@
-## Security
+## Reporting a security issue
 
-Please report any security issue to [security@salesforce.com](mailto:security@salesforce.com)
-as soon as it is discovered. This library limits its runtime dependencies in
-order to reduce the total cost of ownership as much as can be, but all consumers
-should remain vigilant and have their security stakeholders review all third-party
-products (3PP) like this one and their dependencies.
+For this fork, use the Security tab on the [project repository](https://github.com/manudss/akita-to-ngrx-signals). Use private vulnerability reporting if GitHub offers it. If the option is unavailable, open an issue requesting a private contact channel without including vulnerability details.

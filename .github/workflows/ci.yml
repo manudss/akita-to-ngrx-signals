@@ -84,6 +84,7 @@ jobs:
         run: |
           yarn build:all
           bash witness/scripts/pack.sh
+          tools/check-packed-packages.sh
       - name: Install the witness app (from the packed tarballs)
         working-directory: witness
         run: ../tools/install-ci-dependencies.sh

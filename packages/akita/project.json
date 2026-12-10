@@ -13,6 +13,7 @@
         "main": "packages/akita/src/index.ts",
         "tsConfig": "packages/akita/tsconfig.lib.json",
         "assets": [
+          { "glob": "LICENSE", "input": ".", "output": "." },
           "packages/akita/*.md",
           {
             "glob": "*.{cjs,json}",

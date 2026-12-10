@@ -1,5 +1,5 @@
 import { Component, isDevMode } from '@angular/core';
-import { patchState } from '@ngrx/signals';
+import { patchState, withMethods } from '@ngrx/signals';
 import { VERSION as ngrxVersion } from '@angular/core';
 import { EntityStore, Query, QueryEntity, Store } from '@akita-to-ngrx-signals/core';
 
@@ -36,6 +36,20 @@ function runChecks(): Check[] {
   // 4. Direct patchState on the signal store reaches the Akita observable (state source detection)
   patchState(store.signalStore as any, { count: 42 } as any);
   check('patchState(signalStore) reaches select()', seen[seen.length - 1] === 42, JSON.stringify(seen));
+
+  const counter = new Store<{ count: number }>({ count: 0 }, {
+    name: 'witness-custom-counter',
+    signalFeatures: [withMethods((signalStore) => ({ clear: () => patchState(signalStore, { count: 0 }) }))],
+  });
+  const counterQuery = new Query(counter);
+  const reads: number[] = [];
+  counterQuery.select('count').subscribe((value) => reads.push(value));
+  const count = counterQuery.selectSignal((state) => state.count);
+  counter.update({ count: 7 });
+  check('Akita update reaches the Angular signal selector', count() === 7);
+  counter.signalStore.clear();
+  check('Custom NgRx method reaches both selectors', count() === 0 && reads.join(',') === '0,7,0');
+  counter.destroy();
 
   // 5. EntityStore + QueryEntity
   const es = new EntityStore<{ entities?: any; ids?: any; filter: string }>({ filter: 'all' } as any, { name: 'witnessEntities' });

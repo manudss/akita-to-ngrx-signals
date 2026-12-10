@@ -88,7 +88,7 @@ export class TodosStore extends EntityStore<TodosState> {
 ### Nested Entity Id
 
 `idKey` can only specify a top-level property of an entity.
-In cases an Entity Id is nested in the object, we can use [Store Middlware](../additional/middleware) to populate the `idKey` field.
+In cases an Entity Id is nested in the object, we can use [Store Middleware](../additional/middleware.mdx) to populate the `idKey` field.
 
 ```ts {3-5} title="todo.model"
 export interface Todo {
