@@ -22,7 +22,7 @@
     "@angular/router": "^22.3.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
-    "@ngrx/signals": "latest",
+    "@ngrx/signals": "~22.0.1",
     "@akita-to-ngrx-signals/core": "file:./tarballs/akita.tgz",
     "@akita-to-ngrx-signals/ng-effects": "file:./tarballs/ng-effects.tgz",
     "@akita-to-ngrx-signals/ng-entity-service": "file:./tarballs/ng-entity-service.tgz",

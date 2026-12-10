@@ -12,7 +12,7 @@
   "peerDependencies": {
     "@angular/core": ">= 15.0.0",
     "rxjs": "*",
-    "@akita-to-ngrx-signals/core": ">=9.0.0-beta.0"
+    "@akita-to-ngrx-signals/core": "^9.0.0-beta.1"
   },
   "dependencies": {
     "ts-action": "^11.0.0",
@@ -22,5 +22,15 @@
     "type": "git",
     "url": "git+https://github.com/manudss/akita-to-ngrx-signals.git",
     "directory": "packages/ng-effects"
-  }
+  },
+  "homepage": "https://github.com/manudss/akita-to-ngrx-signals#readme",
+  "bugs": {
+    "url": "https://github.com/manudss/akita-to-ngrx-signals/issues"
+  },
+  "contributors": [
+    {
+      "name": "Emmanuel De Saint Steban",
+      "url": "https://github.com/manudss"
+    }
+  ]
 }

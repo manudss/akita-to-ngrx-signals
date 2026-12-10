@@ -1,18 +1,13 @@
 name: 'release (npm)'
 
-# stable : push on master            -> npm dist-tag "latest" (versions x.y.z)
-# beta   : push on the dedicated "beta" branch      -> npm dist-tag "beta"   (versions x.y.z-beta.n)
-# The version is the one written in packages/*/package.json (bump it by hand in the PR).
-# A version that is already on npm is skipped, so a re-run or a merge without version bump publishes nothing.
-# Needs the repository secret NPM_TOKEN (npm Automation token). See CONTRIBUTING.md.
+# No publish on push or merge. Maintainers manually choose master (stable) or beta.
 on:
-  push:
-    branches: [master, beta]
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Dry run (npm publish --dry-run, nothing is published)'
+        description: 'Dry run (no packages are uploaded). Uncheck only to publish to npm.'
         type: boolean
+        required: true
         default: true
 
 concurrency:
@@ -21,35 +16,35 @@ concurrency:
 
 permissions:
   contents: read
-  id-token: write # npm provenance
 
 jobs:
+  qualify:
+    if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/beta'
+    uses: ./.github/workflows/ci.yml
+
   release:
+    needs: qualify
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm provenance
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'yarn'
           registry-url: 'https://registry.npmjs.org'
 
       - name: Install dependencies (yarn, frozen lockfile)
-        run: yarn install --frozen-lockfile || yarn install --frozen-lockfile
+        run: tools/install-ci-dependencies.sh --frozen-lockfile
 
       - name: Build
         run: yarn build:all
 
-      - name: Unit tests
-        run: yarn test:all
-
-      - name: Publish to npm
+      - name: Check or publish packages
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ !inputs.dry_run && secrets.NPM_TOKEN || '' }}
           CHANNEL: ${{ github.ref_name == 'master' && 'stable' || 'beta' }}
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
-        run: |
-          if [ "$DRY_RUN" != true ] && [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::error::NPM_TOKEN secret is missing (Settings > Secrets and variables > Actions)"; exit 1
-          fi
-          tools/publish-packages.sh
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: tools/publish-packages.sh

@@ -67,7 +67,7 @@ function runChecks(): Check[] {
 })
 export class App {
   ngVersion = ngVersionString();
-  ngrx = 'latest';
+  ngrx = '22.x';
   mode = isDevMode() ? 'development' : 'production';
   checks = runChecks();
   passed = this.checks.filter((c) => c.ok).length;

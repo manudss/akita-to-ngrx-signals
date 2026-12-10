@@ -141,17 +141,15 @@ The 4 packages `@akita-to-ngrx-signals/core`, `ng-effects`, `ng-entity-service` 
 | `master` | `latest` (stable) | `x.y.z` (no prerelease) |
 | `beta` | `beta` | `x.y.z-beta.n` |
 
-- **Versioning is manual**: the version is the one written in `packages/*/package.json`. Bump it in the PR you merge (stable: `8.1.0`; beta: `9.0.0-beta.1`, then `9.0.0-beta.2`...).
-- On every push to one of those branches the workflow builds, runs `yarn test:all`, then publishes with `npm publish --access public --provenance --tag <latest|beta>`.
-- **No double publish**: a version already on npm is skipped. Merging without a version bump publishes nothing. The workflow stops if a stable branch has a prerelease version, or a beta branch a non-beta version, before publishing anything.
-- Run `Actions > release (npm) > Run workflow` with "Dry run" checked (default) to see what would be published, without publishing.
-- The `beta` branch is a dedicated branch (not a feature branch): create it once from the code to preview (`git push origin <source>:refs/heads/beta`), then merge or push work into it. Beta versions use the `-beta.n` suffix.
-- Install a beta: `yarn add @akita-to-ngrx-signals/core@beta`.
+- No push or merge publishes to npm. Go to **Actions > release (npm) > Run workflow**, choose `master` or `beta`, leave **Dry run** checked, and review the result. The matrix, playground and browser witness must pass for that exact commit before the release job starts.
+- Versions come from `packages/*/package.json`. The beta line starts at `9.0.0-beta.1` for core, entity service and router store, and `2.0.0-beta.1` for effects. Update the three core peer ranges when necessary. For the first stable release, use the corresponding stable majors.
+- To publish, a maintainer must run the workflow again with **Dry run** unchecked and the repository release secret set. It checks all four built manifests and npm versions before the first upload. Already published versions are skipped, so a failed upload can be retried; npm does not upload all four atomically.
+- `beta` is a dedicated branch. Install a published beta with `yarn add @akita-to-ngrx-signals/core@beta`.
 
 ## One-time setup
 
 1. On [npmjs.com](https://www.npmjs.com), make sure the organization `akita-to-ngrx-signals` exists and your account has publish rights on it.
-2. Account menu > **Access Tokens** > **Generate New Token** > **Classic Token** > type **Automation** (bypasses 2FA, which CI needs). Copy the token, it is shown once.
+2. Account menu > **Access Tokens** > **Generate New Token** > **Granular Access Token**. Restrict it to the package scope, give it write access and enable the option to bypass interactive 2FA for CI.
 3. On GitHub: repository **Settings > Secrets and variables > Actions > New repository secret**, name `NPM_TOKEN`, paste the token.
 4. Optional but recommended: **Settings > Branches**, protect `master` so that only reviewed PRs reach it.
 

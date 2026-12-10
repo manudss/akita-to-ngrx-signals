@@ -8,9 +8,9 @@
     "akita router",
     "angular router"
   ],
-  "homepage": "https://github.com/datorama/akita/tree/master/libs/akita-ng-router-store#readme",
+  "homepage": "https://github.com/manudss/akita-to-ngrx-signals#readme",
   "bugs": {
-    "url": "https://github.com/datorama/akita/issues"
+    "url": "https://github.com/manudss/akita-to-ngrx-signals/issues"
   },
   "repository": {
     "type": "git",
@@ -25,6 +25,12 @@
   "peerDependencies": {
     "@angular/core": ">= 15.0.0",
     "rxjs": "*",
-    "@akita-to-ngrx-signals/core": ">=9.0.0-beta.0"
-  }
+    "@akita-to-ngrx-signals/core": "^9.0.0-beta.1"
+  },
+  "contributors": [
+    {
+      "name": "Emmanuel De Saint Steban",
+      "url": "https://github.com/manudss"
+    }
+  ]
 }
