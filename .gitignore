@@ -45,3 +45,6 @@ Thumbs.db
 .nx/
 dist/
 tmp/
+
+# Angular CLI scaffold IDE files
+/witness/.vscode/
