@@ -4,30 +4,20 @@ title: Angular Router Store
 
 > Bindings to connect Angular router to Akita store.
 
-To get started, install the `@datorama/akita-ng-router-store` package and add to the `AppModule` the Akita’s devtools modules:
+To get started, install the `@akita-to-ngrx-signals/ng-router-store` package and add `AkitaNgRouterStoreModule` to `AppModule`:
 
 ```ts title="app.module.ts"
-import { AkitaNgDevtools } from '@datorama/akita-ngdevtools';
-import { 
-  AkitaNgRouterStoreModule 
-} from '@datorama/akita-ng-router-store';
+import { AkitaNgRouterStoreModule } from '@akita-to-ngrx-signals/ng-router-store';
 
-​@NgModule({ 
-imports: [
-  AkitaNgRouterStoreModule,
-  environment.production ? [] : AkitaNgDevtools.forRoot()
-})
-export class AppModule {
-}
+@NgModule({ imports: [AkitaNgRouterStoreModule] })
+export class AppModule {}
 ```
 
-With this setup, you'll get two things:
-1. You'll see the Router actions in Redux devtools.
-2.  A unique queries selectors to query the router state:
+This setup exposes the following selectors for router state:
 
 ### `selectParams`
 ```ts
-import { RouterQuery } from '@datorama/akita-ng-router-store';
+import { RouterQuery } from '@akita-to-ngrx-signals/ng-router-store';
 
 export class ArticlesQuery extends QueryEntity<ArticlesState> {
    constructor(protected store: ArticlesStore, 
@@ -41,7 +31,7 @@ export class ArticlesQuery extends QueryEntity<ArticlesState> {
 
 ### `getParams`
 ```ts
-import { RouterQuery } from '@datorama/akita-ng-router-store';
+import { RouterQuery } from '@akita-to-ngrx-signals/ng-router-store';
 
 export class ArticlesQuery extends QueryEntity<ArticlesState> {
    constructor(protected store: ArticlesStore, 
@@ -54,7 +44,7 @@ export class ArticlesQuery extends QueryEntity<ArticlesState> {
 ### `selectQueryParams`
 
 ```ts
-import { RouterQuery } from '@datorama/akita-ng-router-store';
+import { RouterQuery } from '@akita-to-ngrx-signals/ng-router-store';
 
 export class ArticlesQuery extends QueryEntity<ArticlesState> {
    constructor(protected store: ArticlesStore, 
@@ -68,7 +58,7 @@ export class ArticlesQuery extends QueryEntity<ArticlesState> {
 
 ### `getQueryParams`
 ```ts
-import { RouterQuery } from '@datorama/akita-ng-router-store';
+import { RouterQuery } from '@akita-to-ngrx-signals/ng-router-store';
 
 export class ArticlesQuery extends QueryEntity<ArticlesState> {
    constructor(protected store: ArticlesStore, 
@@ -81,7 +71,7 @@ export class ArticlesQuery extends QueryEntity<ArticlesState> {
 ### `selectFragment`
 
 ```ts
-import { RouterQuery } from '@datorama/akita-ng-router-store';
+import { RouterQuery } from '@akita-to-ngrx-signals/ng-router-store';
 
 export class ArticlesQuery extends QueryEntity<ArticlesState> {
    constructor(protected store: ArticlesStore, 
@@ -95,7 +85,7 @@ export class ArticlesQuery extends QueryEntity<ArticlesState> {
 
 ### `getFragment`
 ```ts
-import { RouterQuery } from '@datorama/akita-ng-router-store';
+import { RouterQuery } from '@akita-to-ngrx-signals/ng-router-store';
 
 export class ArticlesQuery extends QueryEntity<ArticlesState> {
    constructor(protected store: ArticlesStore, 
@@ -108,7 +98,7 @@ export class ArticlesQuery extends QueryEntity<ArticlesState> {
 ### `selectData`
 
 ```ts
-import { RouterQuery } from '@datorama/akita-ng-router-store';
+import { RouterQuery } from '@akita-to-ngrx-signals/ng-router-store';
 
 export class ArticlesQuery extends QueryEntity<ArticlesState> {
    constructor(protected store: ArticlesStore, 
@@ -122,7 +112,7 @@ export class ArticlesQuery extends QueryEntity<ArticlesState> {
 
 ### `getData`
 ```ts
-import { RouterQuery } from '@datorama/akita-ng-router-store';
+import { RouterQuery } from '@akita-to-ngrx-signals/ng-router-store';
 
 export class ArticlesQuery extends QueryEntity<ArticlesState> {
    constructor(protected store: ArticlesStore, 
@@ -135,7 +125,7 @@ export class ArticlesQuery extends QueryEntity<ArticlesState> {
 ### `selectNavigationExtras`
 
 ```ts
-import { RouterQuery } from '@datorama/akita-ng-router-store';
+import { RouterQuery } from '@akita-to-ngrx-signals/ng-router-store';
 
 export class ArticlesQuery extends QueryEntity<ArticlesState> {
    constructor(protected store: ArticlesStore, 
@@ -147,7 +137,7 @@ export class ArticlesQuery extends QueryEntity<ArticlesState> {
 
 ### `getNavigationExtras`
 ```ts
-import { RouterQuery } from '@datorama/akita-ng-router-store';
+import { RouterQuery } from '@akita-to-ngrx-signals/ng-router-store';
 
 export class ArticlesQuery extends QueryEntity<ArticlesState> {
    constructor(protected store: ArticlesStore, 
@@ -160,7 +150,7 @@ export class ArticlesQuery extends QueryEntity<ArticlesState> {
 ### `selectNavigationCancel`
 
 ```ts
-import { RouterQuery } from '@datorama/akita-ng-router-store';
+import { RouterQuery } from '@akita-to-ngrx-signals/ng-router-store';
 
 export class ArticlesQuery extends QueryEntity<ArticlesState> {
    constructor(protected store: ArticlesStore, 
@@ -174,7 +164,7 @@ export class ArticlesQuery extends QueryEntity<ArticlesState> {
 ### `selectNavigationError`
 
 ```ts
-import { RouterQuery } from '@datorama/akita-ng-router-store';
+import { RouterQuery } from '@akita-to-ngrx-signals/ng-router-store';
 
 export class ArticlesQuery extends QueryEntity<ArticlesState> {
    constructor(protected store: ArticlesStore, 

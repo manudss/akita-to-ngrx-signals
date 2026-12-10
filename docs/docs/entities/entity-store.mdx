@@ -8,7 +8,7 @@ Akita's `EntityStore` simplifies the process, giving you everything you need to 
 Let's see how we can use it to create a `todos` table, i.e., an `EntityStore` managing a `Todo` object:
 
 ```ts title="todos.store.ts"
-import { EntityState, EntityStore, StoreConfig } from '@datorama/akita';
+import { EntityState, EntityStore, StoreConfig } from '@akita-to-ngrx-signals/core';
 import { Todo } from './todo.model';
 
 export interface TodosState extends EntityState<Todo, number> { }
@@ -41,7 +41,7 @@ Sometimes it's useful to extend the store and add more properties to it, for exa
 To do so, first, we need to update our interface with the `property` type:
 
 ```ts {5} title="todos.store.ts"
-import { EntityState, EntityStore, StoreConfig } from '@datorama/akita';
+import { EntityState, EntityStore, StoreConfig } from '@akita-to-ngrx-signals/core';
 import { Todo } from './todo.model';
 
 export interface TodosState extends EntityState<Todo, number> {
@@ -51,7 +51,7 @@ export interface TodosState extends EntityState<Todo, number> {
 
 Next, if we want to pass an initial state for this property, we can do it in the constructor as we did with a Store:
 ```ts {11} title="todos.store.ts"
-import { EntityState, EntityStore, StoreConfig } from '@datorama/akita';
+import { EntityState, EntityStore, StoreConfig } from '@akita-to-ngrx-signals/core';
 import { Todo } from './todo.model';
 
 export interface TodosState extends EntityState<Todo, number> {

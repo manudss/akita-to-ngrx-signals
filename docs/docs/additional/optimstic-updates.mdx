@@ -7,7 +7,7 @@ One approach to this is to create a temporary entity id on the client-side and l
 To track id changes of entities in a store Akita provides the RxJS operator `trackIdChanges(query: QueryEntity)`:
 
 ```ts
-import { trackIdChanges } from '@datorama/akita';
+import { trackIdChanges } from '@akita-to-ngrx-signals/core';
 
 query.selectEntity(1).pipe(trackIdChanges(query)).subscribe(entity => {
   /* ... */
