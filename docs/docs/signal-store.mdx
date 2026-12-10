@@ -10,10 +10,13 @@ NgRx SignalStore owns the state. `Store.update()` writes to that store, and Akit
 import { Query, Store } from '@akita-to-ngrx-signals/core';
 import { patchState } from '@ngrx/signals';
 
-const store = new Store<{ count: number }>({ count: 0 }, { name: 'counter' });
+const store = new Store<{ count: number }>(
+  { count: 0 },
+  { name: 'counter' },
+);
 const query = new Query(store);
-const count$ = query.select('count'); // Observable<number>, for RxJS or the async pipe
-const count = query.selectSignal((state) => state.count); // Signal<number>, read with count()
+const count$ = query.select('count'); // Observable<number>
+const count = query.selectSignal((state) => state.count); // Signal<number>
 
 store.update((state) => ({ count: state.count + 1 }));
 patchState(store.signalStore, { count: 5 });
