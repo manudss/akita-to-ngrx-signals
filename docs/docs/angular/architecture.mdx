@@ -379,5 +379,3 @@ function joinItems([cartItems, products]: [CartItem[], Product[]]) {
 ```
 
 We’re using the `combineLatest()` observable to get both the list of cart items and the products. Then we are mapping over them, merging a cart item with the corresponding product based on the `productId`.
-
-You can find the complete tutorial [here](https://engineering.datorama.com/building-a-shopping-cart-in-angular-using-akita-c41f6a6f7255).

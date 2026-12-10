@@ -1,15 +1,39 @@
 ---
-title: Installation
+title: Install and try the fork
 ---
 
-For Angular 19–22, run the schematic after the desired version is available in the npm registry:
+## Install from local tarballs
 
-```bash
-ng add @akita-to-ngrx-signals/core
+The four scoped packages are not published to npm yet. Build from the dedicated `beta` branch to try them today. You need Git, Node 22 and Yarn 1 for the library build. In the consuming app, use Angular 19–22 and choose the **same major** of `@ngrx/signals` as Angular. Keep your app's compatible RxJS version.
+
+```sh
+git clone --branch beta https://github.com/manudss/akita-to-ngrx-signals.git
+cd akita-to-ngrx-signals
+yarn install --frozen-lockfile
+yarn build:all
+bash witness/scripts/pack.sh
 ```
 
-It selects the matching NgRx major and can rewrite imports from the upstream packages. See the [migration guide](https://github.com/manudss/akita-to-ngrx-signals#readme). To install manually, add the core package and the NgRx Signals major that matches your Angular major. For example, on Angular 22:
+Copy `witness/tarballs/` into your Angular app as `vendor/akita/`. For example, in an Angular 22 app, from its root:
 
-```bash
-yarn add @akita-to-ngrx-signals/core @ngrx/signals@^22
+```sh
+yarn add '@ngrx/signals@^22' 'file:./vendor/akita/akita.tgz'
 ```
+
+If you need the Angular plugins, install the matching tarballs from the same build:
+
+```sh
+yarn add 'file:./vendor/akita/ng-effects.tgz' \
+  'file:./vendor/akita/ng-entity-service.tgz' \
+  'file:./vendor/akita/ng-router-store.tgz'
+```
+
+For `@StoreConfig`, enable `compilerOptions.experimentalDecorators` in the app's `tsconfig.json` (or use the factory API without decorators). To migrate an existing Akita app, follow the [migration guide on GitHub](https://github.com/manudss/akita-to-ngrx-signals/blob/beta/MIGRATION.md). With local tarballs, keep the `file:` dependencies; the release-channel installer is for registry packages.
+
+## Try it without changing your app
+
+In the fork, `yarn start` opens the playground and `yarn witness` tests the built packages in an independent Angular 22 app with Chrome. Then follow [how the bridge works](./signal-store.mdx) for the Store, Query and Signal APIs.
+
+## After npm publication
+
+Once a beta is published you will be able to install `@akita-to-ngrx-signals/core@beta` and the matching NgRx major from npm. For a stable release the installer will be `ng add @akita-to-ngrx-signals/core`. Those commands are not an installation path today.

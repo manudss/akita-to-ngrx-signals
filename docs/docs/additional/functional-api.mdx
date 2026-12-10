@@ -1,0 +1,18 @@
+---
+title: Functional API
+---
+
+Use the factory functions if you do not need classes or decorators. The factories still use Angular and NgRx Signals, just like the class API.
+
+```ts
+import { createQuery, createStore } from '@akita-to-ngrx-signals/core';
+
+const store = createStore<{ count: number }>({ count: 0 }, { name: 'counter' });
+const query = createQuery(store);
+const count$ = query.select('count');
+const count = query.selectSignal((state) => state.count);
+
+store.update((state) => ({ count: state.count + 1 }));
+```
+
+For a collection, use `createEntityStore` and `createEntityQuery`.
