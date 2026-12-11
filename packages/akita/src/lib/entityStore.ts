@@ -227,7 +227,14 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
 
     this._patchEntities(() => {
       patchState(this._signalStore, setAllEntities(orderedEntities, { selectId: this._selectId }));
-      patchState(this._signalStore, { loading: newState.loading, active: activeId } as any);
+      const currentState = getState(this._signalStore);
+      if (Object.prototype.hasOwnProperty.call(currentState, 'active')) {
+        patchState(this._signalStore, { loading: newState.loading, active: activeId } as any);
+      } else if (activeId !== undefined) {
+        replaceState(this._signalStore, { ...currentState, loading: newState.loading, active: activeId });
+      } else {
+        patchState(this._signalStore, { loading: newState.loading });
+      }
     }, newState.ids);
 
     if (this.hasInitialUIState()) {
@@ -487,7 +494,10 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         patchState(this._signalStore, addEntitiesNgrx(toAdd, { selectId: this._selectId }));
       }
       for (const entity of toUpdate) {
-        patchState(this._signalStore, updateEntity({ id: entity[this.idKey] as any, changes: entity as any }));
+        patchState(
+          this._signalStore,
+          updateEntity({ id: entity[this.idKey] as any, changes: entity as any }, { selectId: this._selectId })
+        );
       }
       patchState(this._signalStore as any, { loading: !!options.loading });
     }, [...addedIds, ...updatedIds]);

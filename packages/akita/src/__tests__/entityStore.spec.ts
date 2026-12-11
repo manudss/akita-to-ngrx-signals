@@ -7,6 +7,34 @@ describe('EntitiesStore', () => {
     store = new TodosStore();
   });
 
+  describe('migration from Akita', () => {
+    it('upsertMany keeps custom IDs when the entity is received again', () => {
+      const customStore = new TodosStoreCustomID();
+      customStore.upsertMany([{ todoId: 7, title: 'first' }]);
+      customStore.upsertMany([{ todoId: 7, title: 'updated' }]);
+      expect(customStore._value().ids).toEqual([7]);
+      expect(customStore._value().entities[7]).toEqual({ todoId: 7, title: 'updated' });
+    });
+
+    it('set can enable an active ID even when the initial state has no active slice', () => {
+      const customStore = new TodosStoreCustomID();
+      customStore.set([{ todoId: 7, title: 'first' }], { activeId: 7 });
+      expect(customStore._value().active).toBe(7);
+    });
+
+    it('set does not introduce an undefined active slice for a store with no active state', () => {
+      const customStore = new TodosStoreCustomID();
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        customStore.set([{ todoId: 7, title: 'first' }]);
+        expect(Object.keys(customStore._value())).not.toContain('active');
+        expect(warn).not.toHaveBeenCalled();
+      } finally {
+        warn.mockRestore();
+      }
+    });
+  });
+
   describe('set', () => {
     it('should set', () => {
       store.set([new Todo({ id: 1, title: '1' })]);
