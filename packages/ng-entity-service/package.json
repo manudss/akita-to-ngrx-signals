@@ -1,25 +1,31 @@
 {
-  "name": "@datorama/akita-ng-entity-service",
+  "name": "@akita-to-ngrx-signals/ng-entity-service",
   "version": "8.0.0",
   "description": "Akita entity service",
   "keywords": [
     "angular",
     "akita"
   ],
-  "homepage": "https://github.com/datorama/akita/tree/master/libs/akita-ng-entity-service#readme",
+  "homepage": "https://github.com/manudss/akita-to-ngrx-signals#readme",
   "bugs": {
-    "url": "https://github.com/datorama/akita/issues"
+    "url": "https://github.com/manudss/akita-to-ngrx-signals/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/datorama/akita",
-    "directory": "libs/akita-ng-entity-service"
+    "url": "git+https://github.com/manudss/akita-to-ngrx-signals.git",
+    "directory": "packages/ng-entity-service"
   },
   "license": "Apache-2.0",
   "author": "Netanel Basal",
   "peerDependencies": {
-    "@datorama/akita": ">= 8.0.0",
     "@angular/core": ">= 15.0.0",
-    "rxjs": "*"
-  }
+    "rxjs": "*",
+    "@akita-to-ngrx-signals/core": ">= 8.0.0"
+  },
+  "contributors": [
+    {
+      "name": "manudss",
+      "url": "https://github.com/manudss"
+    }
+  ]
 }

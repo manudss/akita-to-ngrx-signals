@@ -54,7 +54,7 @@ import {
   transaction, 
   applyTransaction, 
   withTransaction } 
-from '@datorama/akita';
+from '@akita-to-ngrx-signals/core';
 
 @transaction()
 update() {
@@ -97,7 +97,7 @@ When updating both stores inside a `transaction`, you'll have a guarantee that t
 Akita provides the `combineQueries` observable, which is useful in cases where we need to return data from our store, combined with data arriving from additional queries, like `combineLatest`. One example of this is combining data from other stores:
 
 ```ts title="movies.query.ts"
-import { combineQueries } from '@datorama/akita';
+import { combineQueries } from '@akita-to-ngrx-signals/core';
 
 export class MoviesQuery extends QueryEntity<MoviesState> {
 
@@ -130,7 +130,7 @@ export class MoviesQuery extends QueryEntity<MoviesState> {
 ```
 
 ```ts title="movies.service.ts"
-import { withTransaction } from '@datorama/akita';
+import { withTransaction } from '@akita-to-ngrx-signals/core';
 
 export class MoviesService {
   constructor(private moviesStore: MoviesStore,

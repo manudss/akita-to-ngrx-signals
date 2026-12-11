@@ -4,7 +4,7 @@ import { addEntities, AddEntitiesOptions } from './addEntities';
 import { coerceArray } from './coerceArray';
 import { DEFAULT_ID_KEY } from './defaultIDKey';
 import { EntityAction, EntityActions } from './entityActions';
-import { isDev } from './env';
+import { __DEV__, isDev } from './env';
 import { getActiveEntities, SetActiveOptions } from './getActiveEntities';
 import { getInitialEntitiesState } from './getInitialEntitiesState';
 import { hasEntity } from './hasEntity';
@@ -48,9 +48,8 @@ import {
 } from '@ngrx/signals/entities';
 
 import { getState, patchState, type, withState } from '@ngrx/signals';
-import { STATE_SOURCE } from '@ngrx/signals';
+import { replaceState } from './stateSource';
 import { entitiesToArray } from './entitiesToArray';
-import { _akitaUpdateFlag } from './store';
 
 /**
  *
@@ -113,10 +112,10 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
   /**
    * Override _setState to properly route entity and non-entity state updates.
    * Entity fields (entities hashmap, ids) → ngrx entity updaters (source of truth)
-   * Non-entity fields → completely replaced using STATE_SOURCE.set to match Akita semantics
+   * Non-entity fields → completely replaced to match Akita semantics
    */
   _setState(newState: ((state: Readonly<S>) => S) | S, _dispatchAction = true) {
-    const stateToUpdate: S = isFunction(newState) ? (newState as any)(this._value()) : newState;
+    const stateToUpdate: S = isFunction(newState) ? this._freezeInDev((newState as any)(this._value())) : newState;
 
     // Guard: arrays are not valid entity store state objects (legacy test hack).
     // Skip silently — they don't carry meaningful structured entity state.
@@ -127,52 +126,29 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
     const { entities, ids, ...nonEntityState } = stateToUpdate as any;
     const hasEntityChanges = entities !== undefined;
 
-    _akitaUpdateFlag.isUpdating = true;
-    try {
+    this._setStateFlag(_dispatchAction);
+    this._batch(() => {
       const currentSigState = getState(this._signalStore) as any;
 
-      // Build valid non-entity state from current state:
-      // keep ALL current fields EXCEPT ngrx entity internals (entityMap, ids)
-      const currentNonEntityState: any = {};
-      for (const key of Object.keys(currentSigState)) {
-        if (key !== 'entityMap' && key !== 'ids') {
-          currentNonEntityState[key] = currentSigState[key];
-        }
-      }
-
       if (hasEntityChanges) {
-        // Build entity array from the Akita hashmap
         const idsToUse: any[] = ids || Object.keys(entities || {});
         const entityArray = idsToUse.map((id) => entities[id]).filter(Boolean) as EntityType[];
-
         patchState(this._signalStore, setAllEntities(entityArray, { selectId: this._selectId }));
-
         const updatedEntitySigState = getState(this._signalStore) as any;
-        (this._signalStore[STATE_SOURCE] as any).set({
+        replaceState(this._signalStore, {
           entityMap: updatedEntitySigState.entityMap,
           ids: updatedEntitySigState.ids,
-          ...currentNonEntityState,
           ...nonEntityState,
         });
       } else {
-        // No entity changes: REPLACE with current entity signals + merged non-entity fields
-        (this._signalStore[STATE_SOURCE] as any).set({
+        replaceState(this._signalStore, {
           entityMap: currentSigState.entityMap,
           ids: currentSigState.ids,
-          ...currentNonEntityState,
           ...nonEntityState,
         });
       }
-    } finally {
-      _akitaUpdateFlag.isUpdating = false;
-    }
-
-    if (isTransactionInProcess()) {
-      this._handleEntityTransaction();
-      return;
-    }
-
-    this.dispatch(this._value(), _dispatchAction);
+      if (hasEntityChanges) this._freezeEntitiesInDev(ids || Object.keys(entities || {}));
+    });
   }
 
   /** Convenience getter for the selectId function */
@@ -180,35 +156,27 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
     return (entity: EntityType) => (entity as any)[this.idKey];
   }
 
-  /**
-   * Perform entity mutations directly on the signal store (source of truth).
-   * Sets _akitaUpdateFlag to suppress watchState auto-dispatch, then dispatches manually.
-   * Respects Akita's transaction system.
-   */
-  private _patchEntities(mutateFn: () => void, dispatchAction = true) {
-    _akitaUpdateFlag.isUpdating = true;
-    try {
+  /** Entity mutations go straight to the signal store (source of truth), grouped in one notification. */
+  private _patchEntities(mutateFn: () => void, touchedIds: Iterable<unknown> = []) {
+    this._setStateFlag(true);
+    this._batch(() => {
       mutateFn();
-    } finally {
-      _akitaUpdateFlag.isUpdating = false;
-    }
-
-    if (isTransactionInProcess()) {
-      this._handleEntityTransaction();
-      return;
-    }
-
-    this.dispatch(this._value(), dispatchAction);
+      this._freezeEntitiesInDev(touchedIds);
+    });
   }
 
-  private _inEntityTransaction = false;
-  private _handleEntityTransaction() {
-    if (!this._inEntityTransaction) {
-      this._inEntityTransaction = true;
-      commit().subscribe(() => {
-        this._inEntityTransaction = false;
-        this.dispatch(this._value());
-      });
+  /**
+   * Dev mode: visit only entities touched by a mutation (already frozen entities are skipped).
+   */
+  private _freezeEntitiesInDev(ids: Iterable<unknown>) {
+    if (!__DEV__) return;
+    const map = (getState(this._signalStore) as any).entityMap;
+    if (!map) return;
+    for (const id of ids) {
+      const entity = map[String(id)];
+      if (entity !== null && typeof entity === 'object' && !Object.isFrozen(entity)) {
+        this.deepFreeze(entity);
+      }
     }
   }
 
@@ -260,7 +228,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
     this._patchEntities(() => {
       patchState(this._signalStore, setAllEntities(orderedEntities, { selectId: this._selectId }));
       patchState(this._signalStore, { loading: newState.loading, active: activeId } as any);
-    });
+    }, newState.ids);
 
     if (this.hasInitialUIState()) {
       this.handleUICreation();
@@ -304,7 +272,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         patchState(this._signalStore, addEntitiesNgrx(newEntities, { selectId: this._selectId }));
       }
       patchState(this._signalStore as any, { loading: options.loading });
-    });
+    }, addedIds);
 
     if (this.hasInitialUIState()) {
       this.handleUICreation(true);
@@ -369,6 +337,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         };
 
     let updatedState: S;
+    const touchedIds = ids.slice();
     this._patchEntities(() => {
       updatedState = updateEntities<S, EntityType>({
         idKey: this.idKey,
@@ -378,6 +347,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         newStateOrFn,
         producerFn: this._producerFn,
         onEntityIdChanges: (oldId: IDType, newId: IDType) => {
+          touchedIds.push(newId);
           entityIdChanged = { oldId, newId };
           this.entityIdChanges.next({ ...entityIdChanged, pending: true });
         },
@@ -388,14 +358,14 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         // This is critical for reference equality tests (ids.toBe(idsBeforeUpdate))
         const currentSigState = getState(this._signalStore) as any;
         const newEntityMap = { ...currentSigState.entityMap };
-        for (const id of (updatedState as any).ids) {
+        for (const id of ids) {
           const entity = (updatedState as any).entities[id];
-          if (entity !== undefined) {
+          if (Object.prototype.hasOwnProperty.call((updatedState as any).entities, id) && entity !== undefined) {
             newEntityMap[String(id)] = entity;
           }
         }
         // Use STATE_SOURCE.set to REPLACE with updated entityMap but SAME ids reference
-        (this._signalStore[STATE_SOURCE] as any).set({
+        replaceState(this._signalStore, {
           ...currentSigState,
           entityMap: newEntityMap,
           // ids stays the same reference as currentSigState.ids ← key for toBe test
@@ -405,7 +375,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         const entityArray = (updatedState as any).ids.map((id) => (updatedState as any).entities[id]).filter(Boolean) as EntityType[];
         patchState(this._signalStore, setAllEntities(entityArray, { selectId: this._selectId }));
       }
-    });
+    }, touchedIds);
 
     if (entityIdChanged) {
       this.entityIdChanges.next({ ...entityIdChanged, pending: false });
@@ -520,7 +490,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         patchState(this._signalStore, updateEntity({ id: entity[this.idKey] as any, changes: entity as any }));
       }
       patchState(this._signalStore as any, { loading: !!options.loading });
-    });
+    }, [...addedIds, ...updatedIds]);
 
     updatedIds.length && this.entityActions.next({ type: EntityActions.Update, ids: updatedIds });
     addedIds.length && this.entityActions.next({ type: EntityActions.Add, ids: addedIds });
@@ -548,7 +518,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         const entity = { ...newState, [this.idKey]: id } as EntityType;
         patchState(this._signalStore, setEntity(entity, { selectId: this._selectId }));
       }
-    });
+    }, toArray);
   }
 
   /**
@@ -613,7 +583,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         patchState(this._signalStore, removeAllEntities());
       }
       // Update active if needed
-      const newState = removeEntities({ state: this._value(), ids });
+      const newState = removeEntities({ state: this._value() as any, ids });
       if ((newState as any).active !== this.active) {
         patchState(this._signalStore as any, { active: (newState as any).active });
       }

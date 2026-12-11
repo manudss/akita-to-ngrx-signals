@@ -1,101 +1,39 @@
+const repo = 'https://github.com/manudss/akita-to-ngrx-signals';
+
 module.exports = {
-  title: 'Akita',
-  tagline: '🔮 A Reactive State Management Tailor-Made for JS Applications',
-  baseUrl: '/akita/',
-  url: 'https://opensource.salesforce.com',
+  title: 'Akita on NgRx Signals',
+  tagline: 'Akita Store and Query APIs for Angular',
+  baseUrl: '/akita-to-ngrx-signals/',
+  url: 'https://manudss.github.io',
+  trailingSlash: true,
   onBrokenLinks: 'throw',
   onBrokenMarkdownLinks: 'warn',
   favicon: 'img/favicon.ico',
-  organizationName: 'salesforce',
-  projectName: 'akita',
+  organizationName: 'manudss',
+  projectName: 'akita-to-ngrx-signals',
   themeConfig: {
-    algolia: {
-      appId: 'BH4D9OD16A',
-      apiKey: 'f79cabde48ffb620e6351ab4b158559f',
-      indexName: 'akita',
-    },
     navbar: {
-      title: 'Akita',
-      logo: {
-        alt: 'Akita',
-        src: 'img/akita.svg',
-      },
+      title: 'Akita on NgRx Signals',
       items: [
-        {
-          to: 'docs/store',
-          activeBasePath: 'docs',
-          label: 'Docs',
-          position: 'left',
-          className: 'first-nav-element',
-        },
-        {
-          to: 'sample-app',
-          activeBasePath: 'sample-app',
-          label: 'Sample App',
-          position: 'left',
-        },
-        {
-          href: 'https://gitter.im/akita-state-management/Lobby',
-          label: ' ',
-          position: 'right',
-          className: 'header-icon-link header-gitter-link',
-        },
-        {
-          href: 'https://github.com/salesforce/akita/',
-          label: ' ',
-          position: 'right',
-          className: 'header-icon-link header-github-link',
-        },
+        { to: 'docs/installation', label: 'Get started', position: 'left' },
+        { to: 'docs/signal-store', label: 'SignalStore bridge', position: 'left' },
+        { to: 'sample-app', label: 'Local examples', position: 'left' },
+        { href: repo, label: 'GitHub', position: 'right' },
       ],
     },
     footer: {
       style: 'dark',
       links: [
-        {
-          title: 'Docs',
-          items: [
-            {
-              label: 'The Store',
-              to: 'docs/store',
-            },
-            {
-              label: 'The Query',
-              to: 'docs/query',
-            },
-          ],
-        },
-        {
-          title: 'Community',
-          items: [
-            {
-              label: 'Stack Overflow',
-              href: 'https://stackoverflow.com/questions/tagged/angular-akita',
-            },
-            {
-              label: 'Best Practices',
-              href: 'docs/best-practices',
-            },
-          ],
-        },
-        {
-          title: 'Social',
-          items: [
-            {
-              label: 'Gitter',
-              href: 'https://gitter.im/akita-state-management/Lobby',
-            },
-            {
-              label: 'GitHub',
-              href: 'https://github.com/salesforce/akita/',
-            },
-            {
-              label: 'Twitter',
-              href: 'https://twitter.com/NetanelBasal',
-            },
-          ],
-        },
+        { title: 'Docs', items: [
+          { label: 'The Store', to: 'docs/store' },
+          { label: 'The Query', to: 'docs/query' },
+        ] },
+        { title: 'Project', items: [
+          { label: 'Repository', href: repo },
+          { label: 'Issues', href: `${repo}/issues` },
+        ] },
       ],
-      copyright: `Copyright © ${new Date().getFullYear()} salesforce, Inc.`,
+      copyright: 'Fork maintained by manudss. Based on Akita by Netanel Basal and upstream contributors. Original documentation: Salesforce, Inc. See the project license.',
     },
     prism: {
       theme: require('prism-react-renderer/themes/nightOwlLight'),
@@ -106,14 +44,8 @@ module.exports = {
     [
       '@docusaurus/preset-classic',
       {
-        docs: {
-          sidebarCollapsible: true,
-          sidebarPath: require.resolve('./sidebars.js'),
-          editUrl: 'https://github.com/salesforce/akita/edit/master/docs',
-        },
-        theme: {
-          customCss: require.resolve('./src/css/custom.css'),
-        },
+        docs: { sidebarCollapsible: true, sidebarPath: require.resolve('./sidebars.js') },
+        theme: { customCss: require.resolve('./src/css/custom.css') },
       },
     ],
   ],

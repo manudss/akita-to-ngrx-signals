@@ -5,8 +5,8 @@
   "prefix": "akita-nx",
   "targets": {
     "build": {
-      "executor": "@nrwl/angular:package",
-      "outputs": ["dist/packages/ng-entity-service"],
+      "executor": "@nx/angular:package",
+      "outputs": ["{workspaceRoot}/dist/packages/ng-entity-service"],
       "options": {
         "project": "packages/ng-entity-service/ng-package.json"
       },
@@ -21,8 +21,8 @@
       "defaultConfiguration": "production"
     },
     "test": {
-      "executor": "@nrwl/jest:jest",
-      "outputs": ["coverage/packages/ng-entity-service"],
+      "executor": "@nx/jest:jest",
+      "outputs": ["{workspaceRoot}/coverage/packages/ng-entity-service"],
       "options": {
         "jestConfig": "packages/ng-entity-service/jest.config.js",
         "passWithNoTests": true

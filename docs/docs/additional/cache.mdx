@@ -14,7 +14,7 @@ When we call it, it'll subscribe to the `observable` only if the `cache` value i
 Otherwise, it'll return `EMPTY` observable.
 
 ```ts title="products.service.ts"
-import { cacheable } from '@datorama/akita';
+import { cacheable } from '@akita-to-ngrx-signals/core';
 
 export class ProductsService {
   constructor(private productsStore: ProductsStore,

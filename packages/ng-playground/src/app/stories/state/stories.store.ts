@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Story } from './story.model';
-import { EntityState, EntityStore, StoreConfig } from '@datorama/akita';
+import { EntityState, EntityStore, StoreConfig } from '@akita-to-ngrx-signals/core';
 
 export interface StoriesState extends EntityState<Story> {
   loading: boolean;

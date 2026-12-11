@@ -4,7 +4,7 @@
 
 # Getting Started
 
-- Make sure you have [yarn](https://yarnpkg.com/) installed.
+- This repo uses **yarn 1 (classic)** only. Install [yarn](https://yarnpkg.com/). Do not use `npm install`: there is no package-lock.json, `yarn.lock` is the only lockfile (CI runs `yarn install --frozen-lockfile`).
 - Akita is a monorepo built using [Nx workspace](https://nx.dev/).
   - Optionally you can install [@nrwl/cli](https://yarnpkg.com/package/@nrwl/cli) (`yarn global add @nrwl/cli`), otherwise you can just run the NPM scripts provided, see [package.json](package.json).
 
@@ -118,3 +118,39 @@ fix(release): need to depend on latest rxjs and zone.js
 
 The version in our package.json gets copied to the one we publish, and users need the latest of these.
 ```
+
+# Package names
+
+Packages are published under the npm scope `@akita-to-ngrx-signals` (names live in `tools/migration/package-names.json`). The old `akita-to-ngrx-signals` and `akita-to-ngrx-signals-*` names are no longer used.
+
+| Akita package | npm package here | Folder |
+| --- | --- | --- |
+| `@datorama/akita` | `@akita-to-ngrx-signals/core` | `packages/akita` |
+| `@datorama/akita-ng-entity-service` | `@akita-to-ngrx-signals/ng-entity-service` | `packages/ng-entity-service` |
+| `@datorama/akita-ng-router-store` | `@akita-to-ngrx-signals/ng-router-store` | `packages/ng-router-store` |
+| `@datorama/akita-ng-effects` | `@akita-to-ngrx-signals/ng-effects` | `packages/ng-effects` |
+
+# Publishing to npm (maintainers)
+
+The 4 packages `@akita-to-ngrx-signals/core`, `ng-effects`, `ng-entity-service` and `ng-router-store` are published by the GitHub Actions workflow [`.github/workflows/release.yml`](.github/workflows/release.yml). Nobody publishes from a laptop.
+
+## How it works
+
+| Branch | npm dist-tag | Allowed version |
+| --- | --- | --- |
+| `master` | `latest` (stable) | `x.y.z` (no prerelease) |
+| `beta` | `beta` | `x.y.z-beta.n` |
+
+- No push or merge publishes to npm. Go to **Actions > release (npm) > Run workflow**, choose `master` or `beta`, leave **Dry run** checked, and review the result. The matrix, playground and browser witness must pass for that exact commit before the release job starts.
+- Versions come from `packages/*/package.json`. The beta line starts at `9.0.0-beta.1` for core, entity service and router store, and `2.0.0-beta.1` for effects. Update the three core peer ranges when necessary. For the first stable release, use the corresponding stable majors.
+- To publish, a maintainer must run the workflow again with **Dry run** unchecked and the repository release secret set. It checks all four built manifests and npm versions before the first upload. Already published versions are skipped, so a failed upload can be retried; npm does not upload all four atomically.
+- `beta` is a dedicated branch. Install a published beta with `yarn add @akita-to-ngrx-signals/core@beta`.
+
+## One-time setup
+
+1. On [npmjs.com](https://www.npmjs.com), make sure the organization `akita-to-ngrx-signals` exists and your account has publish rights on it.
+2. Account menu > **Access Tokens** > **Generate New Token** > **Granular Access Token**. Restrict it to the package scope, give it write access and enable the option to bypass interactive 2FA for CI.
+3. On GitHub: repository **Settings > Secrets and variables > Actions > New repository secret**, name `NPM_TOKEN`, paste the token.
+4. Optional but recommended: **Settings > Branches**, protect `master` so that only reviewed PRs reach it.
+
+Never commit the token. The workflow reads it only from `secrets.NPM_TOKEN`.

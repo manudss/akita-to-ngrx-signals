@@ -8,7 +8,7 @@ For such cases, Akita provides the `snapshotManager` API.
 To get a snapshot of the whole application state, you can call the `getStoresSnapshot()` method:
 
 ```ts title="todos.service.ts"
-import { snapshotManager } from '@datorama/akita';
+import { snapshotManager } from '@akita-to-ngrx-signals/core';
 
 export class TodosService {
   saveState() {
@@ -36,7 +36,7 @@ The `getStoresSnapshot()` returns an object containing the whole application sta
 
 If you don't need the whole application state, you can pass the specific stores that you need:
 ```ts title="todos.service.ts"
-import { snapshotManager } from '@datorama/akita';
+import { snapshotManager } from '@akita-to-ngrx-signals/core';
 
 export class TodosService {
   saveState() {
@@ -48,7 +48,7 @@ export class TodosService {
 
 It also works the other way around, when you get the snapshot from the server you can save it by calling the `setStoresSnapshot() `method and passing the snapshot:
 ```ts title="todos.service.ts"
-import { snapshotManager } from '@datorama/akita';
+import { snapshotManager } from '@akita-to-ngrx-signals/core';
 
 export class TodosService {
   setSnapshotFromServer(snapshotFromServer) {

@@ -1,4 +1,4 @@
-import { ID } from '@datorama/akita';
+import { ID } from '@akita-to-ngrx-signals/core';
 
 export type Actor = {
   id: ID;

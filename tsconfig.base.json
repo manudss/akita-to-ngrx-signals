@@ -4,13 +4,16 @@
     "rootDir": ".",
     "sourceMap": true,
     "declaration": false,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
     "importHelpers": true,
     "target": "ES2020",
     "module": "esnext",
-    "lib": ["ES2020", "dom"],
+    "lib": [
+      "ES2020",
+      "dom"
+    ],
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
     "strictPropertyInitialization": false,
@@ -19,13 +22,22 @@
     "noImplicitAny": false,
     "baseUrl": ".",
     "paths": {
-      "@datorama/akita": ["packages/akita/src/index.ts"],
-      "@datorama/akita-ng-entity-service": ["packages/ng-entity-service/src/index.ts"],
-      "@datorama/akita-ng-router-store": ["packages/ng-router-store/src/index.ts"],
-      "@local-tests/ngrx-signals": ["packages/ngrx-signals/src/index.ts"],
-      "@ngrx/signals": ["packages/ngrx-signals/src/index.ts"],
-      "@ngrx/signals/entities": ["packages/ngrx-signals/entities/index.ts"]
+      "@akita-to-ngrx-signals/core": [
+        "packages/akita/src/index.ts"
+      ],
+      "@akita-to-ngrx-signals/ng-entity-service": [
+        "packages/ng-entity-service/src/index.ts"
+      ],
+      "@akita-to-ngrx-signals/ng-router-store": [
+        "packages/ng-router-store/src/index.ts"
+      ],
+      "@akita-to-ngrx-signals/ng-effects": [
+        "packages/ng-effects/src/index.ts"
+      ]
     }
   },
-  "exclude": ["node_modules", "tmp"]
+  "exclude": [
+    "node_modules",
+    "tmp"
+  ]
 }

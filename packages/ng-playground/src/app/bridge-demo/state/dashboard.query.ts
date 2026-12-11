@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Query } from '@datorama/akita';
+import { Query } from '@akita-to-ngrx-signals/core';
 import { DashboardState, DashboardStore } from './dashboard.store';
 
 @Injectable({ providedIn: 'root' })

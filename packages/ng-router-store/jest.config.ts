@@ -6,6 +6,7 @@ export default {
   globals: {
     'ts-jest': {
       tsconfig: '<rootDir>/tsconfig.spec.json',
+      isolatedModules: true,
       stringifyContentPathRegex: '\\.(html|svg)$',
     },
   },
@@ -17,6 +18,7 @@ export default {
       {
         stringifyContentPathRegex: '\\.(html|svg)$',
         tsconfig: '<rootDir>/tsconfig.spec.json',
+      isolatedModules: true,
       },
     ],
   },

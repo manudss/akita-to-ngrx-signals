@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Movie } from './movie.model';
-import { EntityState, EntityStore, EntityUIStore, StoreConfig } from '@datorama/akita';
+import { EntityState, EntityStore, EntityUIStore, StoreConfig } from '@akita-to-ngrx-signals/core';
 
 export interface MovieUI {
   isOpen: boolean;

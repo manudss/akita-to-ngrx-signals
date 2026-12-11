@@ -6,7 +6,7 @@ title: Custom Operators
 Filters `undefined` or `null` values:
 
 ```ts
-import { filterNilValue } from '@datorama/akita';
+import { filterNilValue } from '@akita-to-ngrx-signals/core';
 
 query.selectEntity(1).pipe(filterNilValue()).subscribe();
 ```
@@ -15,7 +15,7 @@ query.selectEntity(1).pipe(filterNilValue()).subscribe();
 set the `loading` property to `true` and change it to `false` when the request completed or there was an error:
 
 ```ts title="products.service.ts"
-import { setLoading } from '@datorama/akita';
+import { setLoading } from '@akita-to-ngrx-signals/core';
 
 export class ProductsService {
   constructor(private productsStore: ProductsStore) {}

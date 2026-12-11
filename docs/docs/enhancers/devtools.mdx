@@ -14,7 +14,7 @@ Install the Redux extension from the supported App stores ( [Chrome](https://chr
 
 ```ts
 import { ENVIRONMENT_INITIALIZER, inject, NgZone } from '@angular/core';
-import { akitaDevtools, DevtoolsOptions } from '@datorama/akita';
+import { akitaDevtools, DevtoolsOptions } from '@akita-to-ngrx-signals/core';
 
 export function provideAkitaDevtools(options: Partial<DevtoolsOptions> = {}) {
   return {
@@ -32,7 +32,7 @@ export function provideAkitaDevtools(options: Partial<DevtoolsOptions> = {}) {
 If you're not using Angular, you can call the `akitaDevtools` function directly:
 
 ```ts
-import { akitaDevtools } from '@datorama/akita';
+import { akitaDevtools } from '@akita-to-ngrx-signals/core';
 
 akitaDevtools(options?);
 ```
@@ -59,7 +59,7 @@ sortAlphabetically
 By default, Akita will do its best to describe the actions that occurred, but you can always define your own actions for debugging purposes. For example:
 
 ```ts
-import { action } from '@datorama/akita';
+import { action } from '@akita-to-ngrx-signals/core';
 
 @action('Update filter')
 updateFilter(filter: VISIBILITY_FILTER) {
@@ -70,7 +70,7 @@ updateFilter(filter: VISIBILITY_FILTER) {
 Or as a function:
 
 ```ts
-import { logAction } from '@datorama/akita';
+import { logAction } from '@akita-to-ngrx-signals/core';
 
 updateFilter(filter: VISIBILITY_FILTER) {
   logAction('Update filter');

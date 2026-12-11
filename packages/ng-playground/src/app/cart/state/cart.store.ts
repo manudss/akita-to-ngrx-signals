@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { CartItem } from './cart.model';
-import { EntityState, EntityStore, StoreConfig } from '@datorama/akita';
+import { EntityState, EntityStore, StoreConfig } from '@akita-to-ngrx-signals/core';
 import { Product } from '../../products/state/products.model';
 
 export interface CartState extends EntityState<CartItem> {}

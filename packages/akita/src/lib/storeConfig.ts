@@ -7,6 +7,8 @@ export type StoreConfigOptions = {
   deepFreezeFn?: (o: any) => any;
   idKey?: string;
   producerFn?: AkitaConfig['producerFn'];
+  /** Extra ngrx signal store features (withMethods, withComputed, withHooks...) added to the underlying signal store. */
+  signalFeatures?: any[];
 };
 
 export type UpdatableStoreConfigOptions = {

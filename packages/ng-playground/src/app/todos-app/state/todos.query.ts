@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { QueryEntity } from '@datorama/akita';
+import { QueryEntity } from '@akita-to-ngrx-signals/core';
 import { combineLatest, map } from 'rxjs';
 import { VISIBILITY_FILTER } from '../filter/filter.model';
 import { Todo } from './todo.model';
