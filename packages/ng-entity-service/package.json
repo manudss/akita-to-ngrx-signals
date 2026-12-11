@@ -1,6 +1,6 @@
 {
   "name": "@akita-to-ngrx-signals/ng-entity-service",
-  "version": "9.0.0-beta.1",
+  "version": "9.0.0-beta.2",
   "description": "Akita entity service",
   "keywords": [
     "angular",
@@ -20,7 +20,7 @@
   "peerDependencies": {
     "@angular/core": ">= 15.0.0",
     "rxjs": "*",
-    "@akita-to-ngrx-signals/core": "^9.0.0-beta.1"
+    "@akita-to-ngrx-signals/core": "^9.0.0-beta.2"
   },
   "contributors": [
     {
