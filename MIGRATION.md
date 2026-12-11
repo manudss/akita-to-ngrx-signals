@@ -19,6 +19,12 @@ ng add @akita-to-ngrx-signals/core@beta  # once a beta is published
 
 The schematic rewrites supported imports and dependency names, configures `experimentalDecorators` and removes common legacy DevTools setup. It selects NgRx 19–22 to match the Angular major, keeps an existing NgRx dependency and warns if the Angular version cannot be inferred. When run from a beta of core, migrated companion packages use the beta tag. Options: `--skip-install`, `--skip-migration`, `--path`. To run the import rewrite alone, use `ng generate @akita-to-ngrx-signals/core:migrate-imports`.
 
+## Check third-party plugins and the test runner
+
+- The schematic only rewrites the packages listed below. Inspect third-party plugins that import Akita at runtime (for example, `akita-filters-plugin@7.0.2`). Upgrade or replace those plugins before removing `@datorama/akita`. Do not pass a forked query to a plugin built for the old package, or leave the old package installed just to satisfy its peer requirement. Unused packages such as `@datorama/akita-ng-forms-manager` and `akita-schematics` can be removed once you verify there are no source or tooling references.
+- If Vitest reports an unresolved extensionless import from `@akita-to-ngrx-signals/core/src/`, let Vite process the package instead of delegating it to Node. For example, if your Vitest setup uses `test.server.deps.inline`, replace the old Akita entry with `/@akita-to-ngrx-signals\/core/`.
+- Compare the same tests before and after. Exercise custom `@StoreConfig({ idKey: ... })` fields with repeated `upsertMany()` calls, and verify active selections, logout/reset and reactive filters. For these cases, use a preview that includes the custom-ID and active-state corrections; `9.0.0-beta.1` can lose an existing entity when `upsertMany()` receives it again under a custom ID.
+
 ## Packages
 
 | Akita | This library |
