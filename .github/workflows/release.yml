@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Dry run (no packages are uploaded). Uncheck only to publish to npm.'
+        description: 'Dry run (no upload). Uncheck only to stage beta on npm or publish stable.'
         type: boolean
         required: true
         default: true
@@ -33,7 +33,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'yarn'
           registry-url: 'https://registry.npmjs.org'
 
       - name: Install dependencies (yarn, frozen lockfile)
@@ -42,7 +41,11 @@ jobs:
       - name: Build
         run: yarn build:all
 
-      - name: Check or publish packages
+      - name: Install npm with staged publishing
+        if: github.ref_name == 'beta'
+        run: npm install --global npm@11.21.3
+
+      - name: Check, stage beta, or publish stable
         env:
           NODE_AUTH_TOKEN: ${{ !inputs.dry_run && secrets.NPM_TOKEN || '' }}
           CHANNEL: ${{ github.ref_name == 'master' && 'stable' || 'beta' }}
