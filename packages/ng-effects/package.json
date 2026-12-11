@@ -1,6 +1,6 @@
 {
   "name": "@akita-to-ngrx-signals/ng-effects",
-  "version": "2.0.0-beta.1",
+  "version": "2.0.0-beta.2",
   "description": "Akita effects for Angular applications using @akita-to-ngrx-signals/core",
   "keywords": [
     "angular",
@@ -12,7 +12,7 @@
   "peerDependencies": {
     "@angular/core": ">= 15.0.0",
     "rxjs": "*",
-    "@akita-to-ngrx-signals/core": "^9.0.0-beta.1"
+    "@akita-to-ngrx-signals/core": "^9.0.0-beta.2"
   },
   "dependencies": {
     "ts-action": "^11.0.0",
