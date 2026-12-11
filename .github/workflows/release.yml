@@ -1,0 +1,22 @@
+name: 'release (npm)'
+
+# GitHub requires workflow_dispatch on the default branch. This version does not
+# build or upload any packages. Select beta to use its version of this workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (no upload). Uncheck only to stage beta on npm.'
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  select-beta:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show instructions
+        run: echo 'No packages uploaded. Select the beta branch when running this workflow.' >> "$GITHUB_STEP_SUMMARY"
