@@ -132,25 +132,22 @@ Packages are published under the npm scope `@akita-to-ngrx-signals` (names live 
 
 # Publishing to npm (maintainers)
 
-The 4 packages `@akita-to-ngrx-signals/core`, `ng-effects`, `ng-entity-service` and `ng-router-store` are published by the GitHub Actions workflow [`.github/workflows/release.yml`](.github/workflows/release.yml). Nobody publishes from a laptop.
-
-## How it works
+The workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) builds and checks the four scoped packages. It never uploads on push or merge. GitHub requires this workflow filename on the default branch before **Run workflow** is available.
 
 | Branch | npm dist-tag | Allowed version |
 | --- | --- | --- |
 | `master` | `latest` (stable) | `x.y.z` (no prerelease) |
 | `beta` | `beta` | `x.y.z-beta.n` |
 
-- No push or merge publishes to npm. Go to **Actions > release (npm) > Run workflow**, choose `master` or `beta`, leave **Dry run** checked, and review the result. The matrix, playground and browser witness must pass for that exact commit before the release job starts.
-- Versions come from `packages/*/package.json`. The beta line starts at `9.0.0-beta.1` for core, entity service and router store, and `2.0.0-beta.1` for effects. Update the three core peer ranges when necessary. For the first stable release, use the corresponding stable majors.
-- To publish, a maintainer must run the workflow again with **Dry run** unchecked and the repository release secret set. It checks all four built manifests and npm versions before the first upload. Already published versions are skipped, so a failed upload can be retried; npm does not upload all four atomically.
-- `beta` is a dedicated branch. Install a published beta with `yarn add @akita-to-ngrx-signals/core@beta`.
+## First beta
 
-## One-time setup
+1. On npmjs.com, sign in to an account that can publish under `@akita-to-ngrx-signals` and enable 2FA. In your account menu, open **Access Tokens > Generate New Token**. In **Packages and scopes**, choose **Read and write (stage only)** and **Only select packages and scopes**; select `@akita-to-ngrx-signals`. Leave **Bypass two-factor authentication** unchecked and **Organizations** on **No access**. Choose a short expiration.
+2. Paste it directly into **Settings > Secrets and variables > Actions > New repository secret** in GitHub, as `NPM_TOKEN`. Never paste it into chat or commit it. It is not needed for a dry run.
+3. In GitHub **Actions > release (npm) > Run workflow**, choose `beta` and leave **Dry run** checked. Review the CI, versions, peer ranges and `beta` tag. Run again without **Dry run** only when you intend to stage. Staging an unpublished package creates a public `0.0.0-stage` placeholder even though the beta contents are not visible until approved.
+4. On npmjs.com, open **Staged Packages** in your account settings and approve `@akita-to-ngrx-signals/core` with 2FA. Check that `core@beta` is available, then approve the three plugins (as a batch if desired). Verify all four resolve with `@beta` before sharing installation commands. There is no atomic multi-package publication. If an upload stops partway, check **Staged Packages** before retrying; a pending version already occupies that version number.
 
-1. On [npmjs.com](https://www.npmjs.com), make sure the organization `akita-to-ngrx-signals` exists and your account has publish rights on it.
-2. Account menu > **Access Tokens** > **Generate New Token** > **Granular Access Token**. Restrict it to the package scope, give it write access and enable the option to bypass interactive 2FA for CI.
-3. On GitHub: repository **Settings > Secrets and variables > Actions > New repository secret**, name `NPM_TOKEN`, paste the token.
-4. Optional but recommended: **Settings > Branches**, protect `master` so that only reviewed PRs reach it.
+Versions come from `packages/*/package.json`. The beta line starts at `9.0.0-beta.1` for core, entity service and router store, and `2.0.0-beta.1` for effects. Keep the plugins' core peer ranges compatible with the beta core.
 
-Never commit the token. The workflow reads it only from `secrets.NPM_TOKEN`.
+## Later releases
+
+After the initial publication, configure [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) per package, then update the workflow to use OIDC instead of requiring a token before revoking the bootstrap token and removing the secret. The unchanged stable path uses direct publishing; a stage-only token cannot publish stable releases.
