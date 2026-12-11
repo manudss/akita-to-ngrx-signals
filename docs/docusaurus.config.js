@@ -33,7 +33,7 @@ module.exports = {
           { label: 'Issues', href: `${repo}/issues` },
         ] },
       ],
-      copyright: 'Based on Akita by Netanel Basal and upstream contributors. Original documentation: Salesforce, Inc. See the project license.',
+      copyright: 'Fork maintained by manudss. Based on Akita by Netanel Basal and upstream contributors. Original documentation: Salesforce, Inc. See the project license.',
     },
     prism: {
       theme: require('prism-react-renderer/themes/nightOwlLight'),
