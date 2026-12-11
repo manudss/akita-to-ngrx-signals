@@ -29,4 +29,8 @@ Copy `witness/tarballs/` to `vendor/akita/` in your app. In an Angular 22 app, f
 
 See [how the SignalStore bridge works](docs/docs/signal-store.mdx) for examples of Store, Query, Signals and custom NgRx features. See [MIGRATION.md](MIGRATION.md) to move an existing Akita app. See [CONTRIBUTING.md](CONTRIBUTING.md) for local build, testing and release instructions. The [Akita guides](docs/docs) describe the Store and Query APIs.
 
+## Credits
+
+This fork is maintained by [manudss](https://github.com/manudss).
+
 Based on Akita by Netanel Basal and upstream contributors. See [LICENSE](LICENSE).
