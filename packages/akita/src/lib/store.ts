@@ -13,8 +13,8 @@ import { isBrowser } from './root';
 import { configKey, StoreConfigOptions, UpdatableStoreConfigOptions } from './storeConfig';
 import { __stores__ } from './stores';
 import { commit, isTransactionInProcess } from './transaction';
-import { AkitaSignalStore, StoreCache, UpdateStateCallback } from './types';
-import { getState, signalStore, watchState, withState } from '@ngrx/signals';
+import { StoreCache, UpdateStateCallback } from './types';
+import { getState, signalStore, watchState, withHooks, withState } from '@ngrx/signals';
 import { replaceState } from './stateSource';
 
 interface StoreSnapshot<S> {
@@ -50,16 +50,11 @@ export type SignalStoreInstance = any;
  * }
  */
 export class Store<S extends object = any> {
-  /** The underlying NgRx SignalStore (typed `any`, so members added through `signalFeatures` are reachable). */
-  get signalStore(): SignalStoreInstance {
-    return this._signalStore;
-  }
-
   /**
-   * The same NgRx SignalStore as `signalStore`, typed with the state signals of S (an EntityStore adds
-   * `entityMap`, `ids` and `entities`). Members added through `signalFeatures` are not in this type: use `signalStore`.
+   * The underlying NgRx SignalStore (typed `any`, so members added through `signalFeatures` are reachable).
+   * `typedSignalStore(store)` returns it typed with the state signals.
    */
-  get typedSignalStore(): AkitaSignalStore<S> {
+  get signalStore(): SignalStoreInstance {
     return this._signalStore;
   }
   /** Notification stream only: the state itself always lives in the signal store. */
@@ -360,9 +355,7 @@ export class Store<S extends object = any> {
   private onInit(initialState: S) {
     initialState = this._freezeInDev(initialState);
     __stores__[this.storeName] = this;
-    this.createSignalStores(initialState);
-
-    this._setupWatchState();
+    this._setupWatchState(initialState);
 
     dispatchAdded(this.storeName);
     if (this.isResettable()) {
@@ -385,11 +378,14 @@ export class Store<S extends object = any> {
     return this.deepFreeze(state);
   }
 
-  private createSignalStores(initialState: S) {
+  private createSignalStores(initialState: S, registerWatcher: (store: object) => void) {
     const signalInitialState = this._filterInitialStateForSignalStore(initialState);
     const storeArgs: unknown[] = [
       { providedIn: null, protectedState: false },
       withState<any>(signalInitialState),
+      // First onInit hook: the Akita watcher is registered before any watcher of the signalFeatures, so it
+      // runs first and its corrections (e.g. active reset) are made before other watchers see the state.
+      withHooks({ onInit: (store) => registerWatcher(store) }),
       ...this.withAdditionalSignalStoreConfig(),
       ...(this.config.signalFeatures || (this.options as any)?.signalFeatures || []),
     ];
@@ -398,10 +394,10 @@ export class Store<S extends object = any> {
   }
 
   /**
-   * Every write to the signal store (ours or a direct patchState on `signalStore`) reaches
+   * Creates the signal store. Every write to it (ours or a direct patchState on `signalStore`) reaches
    * the watcher, which turns it into one Akita change notification.
    */
-  private _setupWatchState() {
+  private _setupWatchState(initialState: S) {
     let injector: Injector;
     let destroyRef: DestroyRef | undefined;
     let ownedInjector: ReturnType<typeof Injector.create> | undefined;
@@ -418,22 +414,24 @@ export class Store<S extends object = any> {
     }
 
     let ready = false;
-    this.watcher = watchState(
-      this._signalStore,
-      () => {
-        this.stateVersion.update((version) => version + 1);
-        // Ignore setup notifications. New Akita subscriptions already read the current state.
-        if (!ready) return;
-        this.pendingChange = true;
-        if (this.batchDepth === 0) {
-          // Not inside an Akita operation: a direct write on `signalStore` (patchState, NgRx updaters...).
-          this._onDirectWrite();
-        } else {
-          this._onAkitaWrite();
-        }
-      },
-      { injector }
-    );
+    const registerWatcher = (store: object) =>
+      (this.watcher = watchState(
+        store as any,
+        () => {
+          this.stateVersion.update((version) => version + 1);
+          // Ignore setup notifications. New Akita subscriptions already read the current state.
+          if (!ready) return;
+          this.pendingChange = true;
+          if (this.batchDepth === 0) {
+            // Not inside an Akita operation: a direct write on `signalStore` (patchState, NgRx updaters...).
+            this._onDirectWrite();
+          } else {
+            this._onAkitaWrite();
+          }
+        },
+        { injector }
+      ));
+    this.createSignalStores(initialState, registerWatcher);
     ready = true;
     const stop = () => {
       this.stopWatching = undefined;

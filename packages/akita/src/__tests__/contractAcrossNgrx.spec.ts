@@ -91,7 +91,7 @@ const ngrxFreezesClassInstances = (() => {
   return Object.isFrozen(probe.o());
 })();
 // Akita writes notify NgRx without an updater (see replaceState), so NgRx 19.0 no longer freezes them: run on every version.
-const itWhenAkitaDecidesFreeze = it;
+const itWhenAkitaDecidesFreeze = (void ngrxFreezesClassInstances, it);
 
 describe('deepFreezeFn is the only freezing function', () => {
   itWhenAkitaDecidesFreeze('a custom function is used alone (no second default pass)', () => {

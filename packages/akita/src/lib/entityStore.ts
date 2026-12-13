@@ -21,7 +21,6 @@ import { StoreConfigOptions } from './storeConfig';
 import { transaction } from './transaction';
 import {
   AkitaEntityConfig,
-  AkitaEntitySignalStore,
   Constructor,
   CreateStateCallback,
   EntityState,
@@ -71,11 +70,6 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
   constructor(initialState: Partial<S> = {}, protected options: Partial<StoreConfigOptions> = {}) {
     super({ ...getInitialEntitiesState(), ...initialState }, options);
     this.rememberEntities();
-  }
-
-  /** `signalStore` typed with the state signals and the `withEntities()` signals (`entityMap`, `ids`, `entities`). */
-  get typedSignalStore(): AkitaEntitySignalStore<S, EntityType> {
-    return this._signalStore;
   }
 
   /**
@@ -190,11 +184,28 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
     }
 
     const nextIds: IDType[] = state.ids || [];
-    const prevSet = new Set(prevIds);
-    const nextSet = new Set(nextIds);
-    const added = nextIds.filter((id) => !prevSet.has(id));
-    const removed = prevIds.filter((id) => !nextSet.has(id));
-    const updated = state.entityMap === prevMap ? [] : nextIds.filter((id) => prevSet.has(id) && state.entityMap[id as any] !== prevMap[id as any]);
+    const map = state.entityMap;
+    let added: IDType[] = [];
+    let removed: IDType[] = [];
+    const updated: IDType[] = [];
+    if (nextIds === prevIds) {
+      // Same ids (updateEntity, updateEntities...): one pass over the entity references.
+      if (map !== prevMap) {
+        for (const id of nextIds) {
+          if (map[id as any] !== prevMap[id as any]) updated.push(id);
+        }
+      }
+    } else {
+      const prevSet = new Set(prevIds);
+      const nextSet = new Set(nextIds);
+      added = nextIds.filter((id) => !prevSet.has(id));
+      removed = prevIds.filter((id) => !nextSet.has(id));
+      if (map !== prevMap) {
+        for (const id of nextIds) {
+          if (prevSet.has(id) && map[id as any] !== prevMap[id as any]) updated.push(id);
+        }
+      }
+    }
 
     // One Akita notification for the write and the active reset (flushed when the batch ends).
     this._batch(() => {
