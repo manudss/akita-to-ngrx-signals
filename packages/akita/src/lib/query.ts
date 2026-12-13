@@ -7,7 +7,7 @@ import { isString } from './isString';
 import { queryConfigKey, QueryConfigOptions } from './queryConfig';
 import { Store } from './store';
 import { __queries__ } from './stores';
-import { ReturnTypes } from './types';
+import { AkitaSignalStore, ReturnTypes } from './types';
 
 export class Query<S extends object> {
   // @internal
@@ -24,6 +24,11 @@ export class Query<S extends object> {
   /** The underlying ngrx signal store, usable directly. */
   get signalStore() {
     return this.store.signalStore;
+  }
+
+  /** The underlying ngrx signal store, typed with the state signals (see `Store.typedSignalStore`). */
+  get typedSignalStore(): AkitaSignalStore<S> {
+    return this.store.typedSignalStore;
   }
 
   /**
