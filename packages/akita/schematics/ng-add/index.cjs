@@ -31,6 +31,7 @@ function ngAdd(options = {}) {
     const self = selfPackage();
     const ngrx = ngrxRangeFor(tree, context);
 
+    // plugin packages have their own versions, unknown here: they use the release tag (pinned by the lockfile)
     const distTag = self.version.includes('-beta.') ? 'beta' : 'latest';
     const alias = options.alias === true;
 

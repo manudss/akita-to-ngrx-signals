@@ -168,6 +168,16 @@ describe('migrate-akita-imports --alias', () => {
     expect(res.aliased.map((n) => n.from)).toEqual(['@datorama/akita']);
   });
 
+  it('the CLI refuses --package-manager without a valid value', () => {
+    const cli = path.join(__dirname, '../../../../tools/migration/migrate-akita-imports.cjs');
+    const missing = require('child_process').spawnSync(process.execPath, [cli, os.tmpdir(), '--alias', '--dry-run', '--package-manager'], { encoding: 'utf8' });
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain('--package-manager must be followed by npm, yarn or pnpm (got nothing)');
+    const wrong = require('child_process').spawnSync(process.execPath, [cli, os.tmpdir(), '--package-manager', 'bun', '--alias'], { encoding: 'utf8' });
+    expect(wrong.status).toBe(1);
+    expect(wrong.stderr).toContain('(got bun)');
+  });
+
   it('detectPackageManager prefers the lockfile', () => {
     const has =
       (...list: string[]) =>

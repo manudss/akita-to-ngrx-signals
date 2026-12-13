@@ -10,7 +10,7 @@ import * as copyA from '../index';
  * one registry, one config, one transaction and one dev/prod mode.
  * The second copy shares Angular, NgRx and RxJS with the first one, as a bundler would.
  */
-function loadSecondCopy(): typeof copyA {
+function loadCopy(): typeof copyA {
   let copy: typeof copyA;
   jest.isolateModules(() => {
     jest.doMock('@angular/core', () => angularCore);
@@ -22,7 +22,8 @@ function loadSecondCopy(): typeof copyA {
   return copy;
 }
 
-const copyB = loadSecondCopy();
+const copyB = loadCopy();
+const SHARED_KEY = Symbol.for('@akita-to-ngrx-signals/core/shared-state@1');
 
 describe('several copies of the package', () => {
   it('are really two module instances', () => {
@@ -107,13 +108,66 @@ describe('several copies of the package', () => {
     sub.unsubscribe();
   });
 
+  it('keep the shared state under a versioned key', () => {
+    const shared = (globalThis as any)[SHARED_KEY];
+    expect(shared.version).toBe(1);
+    expect(shared.stores).toBe(copyA.__stores__);
+    expect(Object.keys(globalThis)).not.toContain(SHARED_KEY.toString());
+  });
+
+  it('share the dirty check defaults and recognize a QueryEntity of the other copy', () => {
+    expect(copyB.dirtyCheckDefaultParams).toBe(copyA.dirtyCheckDefaultParams);
+    const store = new copyA.EntityStore<any>({}, { name: 'sharedDirtyCheck' });
+    const query = new copyA.QueryEntity(store);
+    const plugin = new copyB.DirtyCheckPlugin(query as any, { watchProperty: 'entities' });
+    expect((plugin as any).params.watchProperty).toEqual(['entities', 'ids']);
+    const plain = new copyB.DirtyCheckPlugin(new copyA.Query(new copyA.Store({ entities: 1 }, { name: 'sharedDirtyCheckPlain' })) as any, { watchProperty: 'entities' as any });
+    expect((plain as any).params.watchProperty).toEqual(['entities']);
+    plugin.destroy();
+    plain.destroy();
+    store.destroy();
+  });
+
+  it('can be isolated with the opt-out flag set before loading', () => {
+    // an isolated copy behaves like a second Akita: it also writes window.$$stores
+    const exposed = { stores: (window as any).$$stores, queries: (window as any).$$queries };
+    (globalThis as any).__AKITA_TO_NGRX_SIGNALS_ISOLATE__ = true;
+    let isolated: typeof copyA;
+    try {
+      isolated = loadCopy();
+    } finally {
+      delete (globalThis as any).__AKITA_TO_NGRX_SIGNALS_ISOLATE__;
+    }
+    expect(isolated.__stores__).not.toBe(copyA.__stores__);
+    const store = new isolated.Store({ value: 1 }, { name: 'isolatedStore' });
+    expect(copyA.__stores__['isolatedStore']).toBeUndefined();
+    isolated.applyTransaction(() => expect(copyA.isTransactionInProcess()).toBe(false));
+    isolated.enableAkitaProdMode();
+    expect(copyA.isDev()).toBe(true);
+    store.destroy();
+    (window as any).$$stores = exposed.stores;
+    (window as any).$$queries = exposed.queries;
+  });
+
   // keep last: prod mode cannot be turned off again
   it('share the dev/prod mode', () => {
     expect(copyA.isDev()).toBe(true);
     expect(copyA.__DEV__).toBe(true);
+    expect((window as any).$$stores).toBe(copyA.__stores__);
     copyB.enableAkitaProdMode();
     expect(copyA.isDev()).toBe(false);
     expect(copyA.__DEV__).toBe(false);
     expect(copyB.__DEV__).toBe(false);
+    expect((window as any).$$stores).toBeUndefined();
+    // no listener is kept once prod mode is on
+    expect((globalThis as any)[SHARED_KEY].env.listeners).toEqual([]);
+  });
+
+  it('a copy loaded after prod mode starts in prod mode and does not expose the stores again', () => {
+    const late = loadCopy();
+    expect(late.isDev()).toBe(false);
+    expect(late.__DEV__).toBe(false);
+    expect(late.__stores__).toBe(copyA.__stores__);
+    expect((window as any).$$stores).toBeUndefined();
   });
 });

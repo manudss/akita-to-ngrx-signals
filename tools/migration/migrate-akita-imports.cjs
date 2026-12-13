@@ -214,6 +214,8 @@ function migrate(roots, { names, dryRun = false } = {}) {
  */
 function alias(roots, { names, dryRun = false, packageManager, version = selfVersion() } = {}) {
   const n = names || loadNames();
+  // The plugin packages are released with their own versions (ng-effects does not follow the core version)
+  // and this script cannot know them: they get the release tag, resolved at install time and then pinned by the lockfile.
   const distTag = version && version.includes('-beta.') ? 'beta' : 'latest';
   const changed = [];
   for (const root of roots) {
@@ -251,8 +253,8 @@ if (require.main === module) {
   const namesFile = namesIdx >= 0 ? args[namesIdx + 1] : undefined;
   const pmIdx = args.indexOf('--package-manager');
   const packageManager = pmIdx >= 0 ? args[pmIdx + 1] : undefined;
-  if (packageManager !== undefined && !['npm', 'yarn', 'pnpm'].includes(packageManager)) {
-    console.error(`--package-manager must be npm, yarn or pnpm (got ${packageManager})`);
+  if (pmIdx >= 0 && !['npm', 'yarn', 'pnpm'].includes(packageManager)) {
+    console.error(`--package-manager must be followed by npm, yarn or pnpm (got ${packageManager === undefined ? 'nothing' : packageManager})`);
     process.exit(1);
   }
   const valueIdx = [namesIdx, pmIdx].filter((i) => i >= 0).map((i) => i + 1);
