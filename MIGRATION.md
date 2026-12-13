@@ -41,3 +41,9 @@ The two installed copies share the store registry, the config, transactions, the
 | `@datorama/akita-ng-effects` | `@akita-to-ngrx-signals/ng-effects` (same public API: `AkitaNgEffectsModule`, `Actions`, `@Effect`, `createEffect`, `ofType`, `createAction`) |
 | `@datorama/akita-ngdevtools` | retired; remove the legacy module and its setup |
 | `@datorama/akita-cli` | not covered |
+
+## Known differences
+
+- `EntityStore.update(state)` (the non-entity form) deep-freezes the new state in dev mode. Akita did not freeze the objects you pass there; `Store.update()` of a plain store does not freeze them either.
+- `upsertMany()` stores an id given twice for a new entity once. Akita added it twice to `ids` (the NgRx entity state cannot hold duplicate ids).
+- Writes made directly on `store.signalStore` with NgRx updaters do not run the Akita hooks (`akitaPreAddEntity`, `akitaPreUpdateEntity`) or change `hasCache`. See [the SignalStore bridge](docs/docs/signal-store.mdx).

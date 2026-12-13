@@ -3,7 +3,7 @@ import { BehaviorSubject, Observable } from 'rxjs';
 import { QueryEntity } from './queryEntity';
 import type { Signal } from '@angular/core';
 import type { DeepSignal, WritableStateSource } from '@ngrx/signals';
-import type { EntityId, EntityMap, SelectEntityId } from '@ngrx/signals/entities';
+import type { EntityId, EntityMap } from '@ngrx/signals/entities';
 
 export interface HashMap<T> {
   [id: string]: T;
@@ -70,23 +70,25 @@ export type AkitaStateSignals<S> = {
   readonly [K in keyof S as string extends K ? never : number extends K ? never : K extends 'entities' | 'ids' ? never : K]-?: DeepSignal<S[K]>;
 };
 
-/**
- * Type of `store.typedSignalStore`: the state signals of S, usable with `patchState` (not type checked: the
- * EntityStore variant must stay assignable to the Store one). Members added through `signalFeatures` are not included.
- */
-export type AkitaSignalStore<S extends object> = IsAny<S> extends true ? any : WritableStateSource<any> & AkitaStateSignals<S>;
+/** Type returned by `typedSignalStore(store)`: the state signals of S and the state source used by `patchState`. Members added through `signalFeatures` are not included. */
+export type AkitaSignalStore<S extends object> = IsAny<S> extends true ? any : WritableStateSource<S> & AkitaStateSignals<S>;
 
 /** NgRx state behind an EntityStore: `entities` and `ids` are replaced by the `withEntities()` slices. */
 export type AkitaEntitySignalState<S extends object, E> = Omit<S, 'entities' | 'ids'> & { entityMap: EntityMap<E>; ids: EntityId[] };
 
-/** Type of `entityStore.typedSignalStore`: the Store variant plus `entityMap`, `ids` and the `entities` computed of `withEntities()`. */
+/** Type returned by `typedSignalStore(entityStore)`: the state signals plus `entityMap`, `ids` and the `entities` computed of `withEntities()`. */
 export type AkitaEntitySignalStore<S extends object, E> = IsAny<S> extends true
   ? any
-  : AkitaSignalStore<S> & {
-      readonly entityMap: Signal<EntityMap<E>>;
-      readonly ids: Signal<EntityId[]>;
-      readonly entities: Signal<E[]>;
-    };
+  : WritableStateSource<AkitaEntitySignalState<S, E>> &
+      AkitaStateSignals<S> & {
+        readonly entityMap: Signal<EntityMap<E>>;
+        readonly ids: Signal<EntityId[]>;
+        readonly entities: Signal<E[]>;
+      };
 
 /** Config for the `@ngrx/signals/entities` updaters, e.g. `patchState(store.signalStore, addEntity(e, store.entityConfig))`. */
-export type AkitaEntityConfig<E> = { entity: E; selectId: SelectEntityId<E> };
+export type AkitaEntityConfig<E> = {
+  entity: E;
+  /** Method syntax (bivariant): an EntityStore of a subtype stays assignable to one of its base type. */
+  selectId(entity: E): EntityId;
+};

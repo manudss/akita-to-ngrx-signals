@@ -56,12 +56,12 @@ Akita groups its notifications for multi-step operations and transactions. When 
 
 ## Use the NgRx entity updaters directly
 
-`store.signalStore` is typed `any`, so members added through `signalFeatures` stay reachable. `store.typedSignalStore` (and `query.typedSignalStore`) is the same store typed with the state signals, plus `entityMap`, `ids` and `entities` (the NgRx array, not the Akita hashmap) for an `EntityStore`; `patchState()` on it is not type checked against the state.
+`store.signalStore` is typed `any`, so members added through `signalFeatures` stay reachable. `typedSignalStore(store)` (or `typedSignalStore(query)`) returns the same store typed with the state signals, plus `entityMap`, `ids` and `entities` (the NgRx array, not the Akita hashmap) for an `EntityStore`. `patchState()` on it is type checked against the NgRx state.
 
 The NgRx entity updaters need the store `selectId` when the store has a custom `idKey`. Pass `store.entityConfig` (also available as `query.entityConfig`):
 
 ```ts
-import { EntityState, EntityStore, StoreConfig } from '@akita-to-ngrx-signals/core';
+import { EntityState, EntityStore, StoreConfig, typedSignalStore } from '@akita-to-ngrx-signals/core';
 import { patchState } from '@ngrx/signals';
 import { addEntity, removeEntity, updateEntity } from '@ngrx/signals/entities';
 
@@ -75,13 +75,14 @@ interface DocsState extends EntityState<Doc, number> {}
 class DocsStore extends EntityStore<DocsState> {}
 
 const store = new DocsStore();
-patchState(store.signalStore, addEntity({ _id: 1, title: 'a' }, store.entityConfig));
-patchState(store.signalStore, updateEntity<Doc>({ id: 1, changes: { title: 'b' } }, store.entityConfig));
-patchState(store.signalStore, removeEntity(1));
-const titles = store.typedSignalStore.entities().map((doc) => doc.title); // string[]
+const docs = typedSignalStore(store);
+patchState(docs, addEntity({ _id: 1, title: 'a' }, store.entityConfig));
+patchState(docs, updateEntity({ id: 1, changes: { title: 'b' } }, store.entityConfig));
+patchState(docs, removeEntity(1));
+const titles = docs.entities().map((doc) => doc.title); // string[]
 ```
 
-With @ngrx/signals 19.0 and a strict tsconfig, `updateEntity` cannot infer the entity type from the config: give it explicitly (`updateEntity<Doc>`).
+On the untyped `store.signalStore`, `updateEntity` cannot infer the entity type (NgRx reads it from the store state, the config does not provide it): use `typedSignalStore(store)` as above, or give it explicitly (`updateEntity<Doc>(...)`).
 
 A direct write that changes the entities keeps the Akita side effects: `selectEntityAction()` emits `Add`, `Update` and `Remove` with the changed ids (a full replacement such as `setAllEntities` is reported as these three, not as `Set`), the active entity (or the removed ids of a multi active state) is reset when it is removed, the UI store (`createUIStore()`) gets or loses the matching UI entities, and new or changed entities are frozen in dev mode. Akita operations are not reported twice.
 
@@ -89,4 +90,5 @@ Limits of the NgRx updaters compared with the Akita methods:
 
 - `updateEntity` and `updateEntities` merge the changes into a new plain object (`{ ...entity, ...changes }`): a class instance (an entity created with `baseClass`) becomes a plain object, and Akita hooks such as `akitaPreUpdateEntity` do not run. Use `store.update()`/`store.upsertMany()` to keep instances and hooks.
 - The EntityStore has a single, unnamed entity collection (`entityMap`, `ids`, `entities`). Named collections (`withEntities({ collection })`) are not part of the Akita state.
+- Direct writes do not touch the cache flag: `remove()` without ids clears `hasCache` and `set()` sets it, while `removeAllEntities()` and `setAllEntities()` leave it as it is. Call `store.setHasCache()` if you rely on it.
 - `entityMap` can hold an entity whose id is not in `ids`, as Akita's `replace()` of an unknown id does. Such an entity is returned by `getEntity()` and `hasEntity()` but not by `getAll()` or `entities()`.

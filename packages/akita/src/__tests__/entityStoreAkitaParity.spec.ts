@@ -2,8 +2,8 @@
  * Akita parity of the EntityStore/Store bridge (review findings A1-A9) and direct use of the
  * SignalStore with entities (C1, C3). Version-sensitive cases are in parityAcrossNgrx.spec.ts.
  */
-import { computed } from '@angular/core';
-import { patchState } from '@ngrx/signals';
+import { computed, Injector } from '@angular/core';
+import { patchState, watchState, withHooks } from '@ngrx/signals';
 import { addEntity, removeEntities, removeEntity, setAllEntities, updateEntity } from '@ngrx/signals/entities';
 import { EntityAction, EntityActions } from '../lib/entityActions';
 import { EntityStore } from '../lib/entityStore';
@@ -346,6 +346,36 @@ describe('C3 direct NgRx entity writes keep the Akita side effects', () => {
     let emissions = 0;
     query.select().subscribe(() => emissions++);
     patchState(store.signalStore, removeEntity(1));
+    expect(emissions).toBe(2);
+  });
+
+  it('watchers added by signalFeatures run after the Akita one: they never see a dangling active', () => {
+    const seen: { active: any; ids: any[] }[] = [];
+    @StoreConfig({
+      name: 'parity-watch-order',
+      signalFeatures: [
+        withHooks({
+          onInit(store: any) {
+            watchState(store, (s: any) => seen.push({ active: s.active, ids: s.ids }), { injector: Injector.create({ providers: [] }) });
+          },
+        }),
+      ],
+    })
+    class WatchedStore extends EntityStore<any, Item> {
+      constructor() {
+        super({ active: null });
+      }
+    }
+    const store = new WatchedStore();
+    store.add([{ id: 1 }, { id: 2 }]);
+    store.setActive(1);
+    let emissions = 0;
+    new QueryEntity(store).select().subscribe(() => emissions++);
+    seen.length = 0;
+    patchState(store.signalStore, removeEntity(1));
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((s) => s.active === null || s.ids.includes(s.active))).toBe(true);
+    expect(seen[seen.length - 1]).toEqual({ active: null, ids: [2] });
     expect(emissions).toBe(2);
   });
 
