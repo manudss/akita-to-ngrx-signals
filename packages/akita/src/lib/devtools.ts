@@ -3,6 +3,7 @@ import { isDefined } from './isDefined';
 import { $$addStore, $$deleteStore, $$updateStore } from './dispatchers';
 import { __stores__ } from './stores';
 import { capitalize } from './capitalize';
+import { sharedSingleton } from './globalState';
 import { isNotBrowser } from './root';
 
 export type DevtoolsOptions = {
@@ -20,7 +21,8 @@ export type DevtoolsOptions = {
   shallow: boolean;
   sortAlphabetically: boolean;
 };
-let subs = [];
+// Shared by every copy of the package (see globalState.ts): a new akitaDevtools() call replaces the previous connection
+const subs: any[] = sharedSingleton('devtoolsSubscriptions', () => []);
 
 export type NgZoneLike = { run: any };
 

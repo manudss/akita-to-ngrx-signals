@@ -2,6 +2,7 @@ import { filter, from, isObservable, map, of, OperatorFunction, ReplaySubject, s
 import { setAction } from './actions';
 import { $$addStore, $$deleteStore } from './dispatchers';
 import { getValue } from './getValueByString';
+import { sharedSingleton } from './globalState';
 import { isFunction } from './isFunction';
 import { isNil } from './isNil';
 import { isObject } from './isObject';
@@ -10,20 +11,21 @@ import { setValue } from './setValueByString';
 import { __stores__ } from './stores';
 import { HashMap, MaybeAsync } from './types';
 
-let skipStorageUpdate = false;
+// Shared by every copy of the package (see globalState.ts)
+const persistGlobals = sharedSingleton('persistState', () => ({ skipStorageUpdate: false, init: new ReplaySubject(1) }));
 
-const _persistStateInit = new ReplaySubject(1);
+const _persistStateInit: ReplaySubject<unknown> = persistGlobals.init;
 
 export function selectPersistStateInit() {
   return _persistStateInit.asObservable();
 }
 
 export function setSkipStorageUpdate(skip: boolean) {
-  skipStorageUpdate = skip;
+  persistGlobals.skipStorageUpdate = skip;
 }
 
 export function getSkipStorageUpdate() {
-  return skipStorageUpdate;
+  return persistGlobals.skipStorageUpdate;
 }
 
 export interface PersistStateStorage {

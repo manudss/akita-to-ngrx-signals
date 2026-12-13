@@ -31,6 +31,48 @@ yarn add 'file:./vendor/akita/ng-effects.tgz' \
 
 For `@StoreConfig`, enable `compilerOptions.experimentalDecorators` in the app's `tsconfig.json` (or use the factory API without decorators). To migrate an existing Akita app, follow the [migration guide on GitHub](https://github.com/manudss/akita-to-ngrx-signals/blob/beta/MIGRATION.md). With local tarballs, keep the `file:` dependencies; the release-channel installer is for registry packages.
 
+## Keep `@datorama/akita` imports (alias mode)
+
+Use alias mode when code you cannot rewrite imports `@datorama/akita`, for example a third-party package written for Akita. The new packages are then installed under the old names, so that code also uses this library. Your own imports keep their old names too.
+
+Once the packages are on npm, run `ng add @akita-to-ngrx-signals/core --alias`. The default `ng add` rewrites the imports instead. Without the Angular CLI, run `npx akita-to-ngrx-signals-migrate . --alias` (add `--dry-run` to preview it). Both commands change only `package.json` files. `ng add --alias` also adds `@ngrx/signals`, turns on `experimentalDecorators` and removes the Akita devtools. For npm, the root `package.json` becomes:
+
+```json
+{
+  "dependencies": {
+    "@akita-to-ngrx-signals/core": "^9.0.0",
+    "@datorama/akita": "npm:@akita-to-ngrx-signals/core@^9.0.0",
+    "@datorama/akita-ng-entity-service": "npm:@akita-to-ngrx-signals/ng-entity-service@latest"
+  },
+  "overrides": {
+    "@datorama/akita": "$@datorama/akita",
+    "@datorama/akita-ng-entity-service": "$@datorama/akita-ng-entity-service"
+  }
+}
+```
+
+The overrides make nested dependencies use the alias as well. They depend on the package manager:
+
+| Package manager | Field written |
+| --- | --- |
+| npm | `overrides`: `"@datorama/akita": "$@datorama/akita"` |
+| Yarn 1 | `resolutions`: `"**/@datorama/akita": "npm:@akita-to-ngrx-signals/core@^9.0.0"` |
+| Yarn 2+ (`.yarnrc.yml` or `packageManager: yarn@2+`) | `resolutions`: `"@datorama/akita": "npm:@akita-to-ngrx-signals/core@^9.0.0"` |
+| pnpm | `pnpm.overrides` with the same value, plus `pnpm.peerDependencyRules.allowedVersions` for `@datorama/akita` |
+
+The package manager is detected from the lockfile (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`). Without a lockfile, the `packageManager` field and then `cli.packageManager` in `angular.json` are used; the fallback is npm. Use `--package-manager npm|yarn|pnpm` to choose it yourself. The plugin packages (`akita-ng-entity-service`, `akita-ng-router-store`, `akita-ng-effects`) are aliased only if they are already dependencies. They use the release tag (`latest`, or `beta` when you run a beta), because their versions do not follow the core version. In workspaces, other `package.json` files get the aliases but no overrides.
+
+With local tarballs, `npm:` aliases cannot be used. Use the tarball under the old name instead: `"@datorama/akita": "file:./vendor/akita/akita.tgz"`, with the same `file:` value in the override or resolution. The witness app (`witness/package.json`) works this way.
+
+How it works and what it does not cover:
+
+- The core package can be installed twice: as `@datorama/akita` and as `@akita-to-ngrx-signals/core`, which the plugin packages import. The two copies share one store registry (`getStoreByName`, `resetStores`, the snapshot manager), one `akitaConfig`, one transaction (`applyTransaction` batches the stores of both copies), the current action, the dev/prod mode and the devtools and `persistState` notifications. This shared state lives on `globalThis[Symbol.for('@akita-to-ngrx-signals/core')]`. pnpm links both names to the same folder, so it installs only one copy. With npm and Yarn, the bundle contains the code twice.
+- Keep the same range for `@datorama/akita` and `@akita-to-ngrx-signals/core`, so both resolve to the same version. TypeScript merges two copies of a package only when the name and version match. Otherwise, a store passed to a plugin API fails with "Types have separate declarations of a private property".
+- Classes are not shared. An object from one copy is not an `instanceof` the other copy's class. Use a single name in your own code. Check also Akita helpers that receive objects from the other copy, such as `dirtyCheck` with a `QueryEntity`.
+- Packages that use Akita internals (deep imports such as `@datorama/akita/src/...`, private members, or APIs removed from this fork such as `@datorama/akita-ngdevtools`) are not covered.
+- Third-party packages usually declare `"@datorama/akita": "^7"` as a peer. npm accepts the overridden alias. Yarn 1 shows an "incorrect peer dependency" warning, and pnpm is configured with `peerDependencyRules`.
+- Akita 7 typings accept any state type, but this library requires `S extends object` for `Store<S>` and `Query<S>`. If a third-party package's `.d.ts` files use other state types, set `skipLibCheck: true`.
+
 ## Try it without changing your app
 
 In the fork, `yarn start` opens the playground and `yarn witness` tests the built packages in an independent Angular 22 app with Chrome. Then follow [how the bridge works](./signal-store.mdx) for the Store, Query and Signal APIs.

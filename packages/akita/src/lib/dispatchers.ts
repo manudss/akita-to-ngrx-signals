@@ -1,12 +1,20 @@
 import { ReplaySubject, Subject } from 'rxjs';
 import { StoreSnapshotAction } from './actions';
+import { sharedSingleton } from './globalState';
+
+// Shared by every copy of the package (see globalState.ts)
+const dispatchers = sharedSingleton('dispatchers', () => ({
+  deleteStore: new Subject<string>(),
+  addStore: new ReplaySubject<string>(50, 5000),
+  updateStore: new Subject<{ storeName: string; action: StoreSnapshotAction }>(),
+}));
 
 // @internal
-export const $$deleteStore = new Subject<string>();
+export const $$deleteStore: Subject<string> = dispatchers.deleteStore;
 // @internal
-export const $$addStore = new ReplaySubject<string>(50, 5000);
+export const $$addStore: ReplaySubject<string> = dispatchers.addStore;
 // @internal
-export const $$updateStore = new Subject<{ storeName: string; action: StoreSnapshotAction }>();
+export const $$updateStore: Subject<{ storeName: string; action: StoreSnapshotAction }> = dispatchers.updateStore;
 
 // @internal
 export function dispatchDeleted(storeName: string) {
