@@ -17,7 +17,7 @@ import { QueryConfigOptions } from './queryConfig';
 import { SelectAllOptionsA, SelectAllOptionsB, SelectAllOptionsC, SelectAllOptionsD, SelectAllOptionsE } from './selectAllOverloads';
 import { sortByOptions } from './sortByOptions';
 import { toBoolean } from './toBoolean';
-import { EntityState, getEntityType, getIDType, HashMap, ItemPredicate, OrArray, SelectOptions } from './types';
+import { AkitaEntitySignalStore, EntityState, getEntityType, getIDType, HashMap, ItemPredicate, OrArray, SelectOptions } from './types';
 
 /**
  *
@@ -42,6 +42,16 @@ export class QueryEntity<S extends EntityState, EntityType = getEntityType<S>, I
   constructor(store: EntityStore<S>, private options: QueryConfigOptions = {}) {
     super(store);
     this.__store__ = store;
+  }
+
+  /** The underlying ngrx signal store, typed with the `withEntities()` signals (see `EntityStore.typedSignalStore`). */
+  get typedSignalStore(): AkitaEntitySignalStore<S, EntityType> {
+    return this.store.typedSignalStore as any;
+  }
+
+  /** The store `entityConfig`, for the `@ngrx/signals/entities` updaters and `withEntities()`. */
+  get entityConfig() {
+    return this.store.entityConfig;
   }
 
   /**

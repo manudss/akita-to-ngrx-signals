@@ -71,6 +71,7 @@ export function replaceState(store: object, nextState: object): void {
       }
     }
   }
-  // Direct signal writes bypass NgRx's watcher notification.
-  patchState(store as any, {});
+  // Direct signal writes bypass NgRx's watcher notification. No updater: NgRx 19.0 would otherwise
+  // deep-freeze (and copy) the whole state, Akita decides itself what is frozen.
+  patchState(store as any);
 }

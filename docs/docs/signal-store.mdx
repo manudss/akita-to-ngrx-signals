@@ -10,10 +10,7 @@ NgRx SignalStore owns the state. `Store.update()` writes to that store, and Akit
 import { Query, Store } from '@akita-to-ngrx-signals/core';
 import { patchState } from '@ngrx/signals';
 
-const store = new Store<{ count: number }>(
-  { count: 0 },
-  { name: 'counter' },
-);
+const store = new Store<{ count: number }>({ count: 0 }, { name: 'counter' });
 const query = new Query(store);
 const count$ = query.select('count'); // Observable<number>
 const count = query.selectSignal((state) => state.count); // Signal<number>
@@ -33,12 +30,17 @@ Pass NgRx features in `signalFeatures`, either in the store options or in `@Stor
 import { Store } from '@akita-to-ngrx-signals/core';
 import { patchState, withMethods } from '@ngrx/signals';
 
-const counter = new Store<{ count: number }>({ count: 0 }, {
-  name: 'custom-counter',
-  signalFeatures: [withMethods((store) => ({
-    clear: () => patchState(store, { count: 0 }),
-  }))],
-});
+const counter = new Store<{ count: number }>(
+  { count: 0 },
+  {
+    name: 'custom-counter',
+    signalFeatures: [
+      withMethods((store) => ({
+        clear: () => patchState(store, { count: 0 }),
+      })),
+    ],
+  }
+);
 
 counter.update({ count: 7 });
 counter.signalStore.clear();
@@ -46,6 +48,45 @@ counter.signalStore.clear();
 
 ## Collections and lifecycle
 
-`EntityStore` uses NgRx `withEntities` underneath. Akita still exposes its entity map as `entities` and the ordered IDs as `ids`. Use `add`, `update`, `remove`, and `QueryEntity` as before. `selectAllSignal()`, `selectEntitySignal(id)` and `selectCountSignal()` are the signal counterparts. Prefer Akita's entity methods so its hooks, actions and active state keep working as expected.
+`EntityStore` uses NgRx `withEntities` underneath. Akita still exposes its entity map as `entities` and the ordered IDs as `ids`. Use `add`, `update`, `remove`, and `QueryEntity` as before. `selectAllSignal()`, `selectEntitySignal(id)` and `selectCountSignal()` are the signal counterparts. Prefer Akita's entity methods so its hooks (`akitaPreAddEntity`, `akitaPreUpdateEntity`...) and `baseClass` options keep working as expected.
+
+`getValue()` returns the same object until the next write, as in Akita. Reading it (or `selectSignal()`) inside a `computed` or an `effect` tracks the store, including keys added after creation.
 
 Akita groups its notifications for multi-step operations and transactions. When Angular destroys the store's injection context, `select()` subscriptions complete. If you create a store manually outside Angular, call `store.destroy()` when you are done.
+
+## Use the NgRx entity updaters directly
+
+`store.signalStore` is typed `any`, so members added through `signalFeatures` stay reachable. `store.typedSignalStore` (and `query.typedSignalStore`) is the same store typed with the state signals, plus `entityMap`, `ids` and `entities` (the NgRx array, not the Akita hashmap) for an `EntityStore`; `patchState()` on it is not type checked against the state.
+
+The NgRx entity updaters need the store `selectId` when the store has a custom `idKey`. Pass `store.entityConfig` (also available as `query.entityConfig`):
+
+```ts
+import { EntityState, EntityStore, StoreConfig } from '@akita-to-ngrx-signals/core';
+import { patchState } from '@ngrx/signals';
+import { addEntity, removeEntity, updateEntity } from '@ngrx/signals/entities';
+
+interface Doc {
+  _id: number;
+  title: string;
+}
+interface DocsState extends EntityState<Doc, number> {}
+
+@StoreConfig({ name: 'docs', idKey: '_id' })
+class DocsStore extends EntityStore<DocsState> {}
+
+const store = new DocsStore();
+patchState(store.signalStore, addEntity({ _id: 1, title: 'a' }, store.entityConfig));
+patchState(store.signalStore, updateEntity<Doc>({ id: 1, changes: { title: 'b' } }, store.entityConfig));
+patchState(store.signalStore, removeEntity(1));
+const titles = store.typedSignalStore.entities().map((doc) => doc.title); // string[]
+```
+
+With @ngrx/signals 19.0 and a strict tsconfig, `updateEntity` cannot infer the entity type from the config: give it explicitly (`updateEntity<Doc>`).
+
+A direct write that changes the entities keeps the Akita side effects: `selectEntityAction()` emits `Add`, `Update` and `Remove` with the changed ids (a full replacement such as `setAllEntities` is reported as these three, not as `Set`), the active entity (or the removed ids of a multi active state) is reset when it is removed, the UI store (`createUIStore()`) gets or loses the matching UI entities, and new or changed entities are frozen in dev mode. Akita operations are not reported twice.
+
+Limits of the NgRx updaters compared with the Akita methods:
+
+- `updateEntity` and `updateEntities` merge the changes into a new plain object (`{ ...entity, ...changes }`): a class instance (an entity created with `baseClass`) becomes a plain object, and Akita hooks such as `akitaPreUpdateEntity` do not run. Use `store.update()`/`store.upsertMany()` to keep instances and hooks.
+- The EntityStore has a single, unnamed entity collection (`entityMap`, `ids`, `entities`). Named collections (`withEntities({ collection })`) are not part of the Akita state.
+- `entityMap` can hold an entity whose id is not in `ids`, as Akita's `replace()` of an unknown id does. Such an entity is returned by `getEntity()` and `hasEntity()` but not by `getAll()` or `entities()`.
