@@ -73,7 +73,9 @@ describe('store with custom deepFreeze', () => {
     console.log('complexStoreCustom._value()', complexStoreCustom._value(), complexStoreCustom._value().specialObject);
     expect(Object.isFrozen(complexStoreCustom._value().propertyNumber)).toBeTruthy();
     expect(Object.isFrozen(complexStoreCustom._value().propertyString)).toBeTruthy();
-    expect(Object.isFrozen(complexStoreCustom._value().specialObject)).toBeTruthy(); // With signals special Objaect is now freeze too.
+    // The custom function only freezes the top object (as in Akita). Nested class instances are frozen
+    // here only when @ngrx/signals does it by itself (19.0), see contractAcrossNgrx.spec.ts.
+    expect(Object.isFrozen(complexStoreCustom._value())).toBeTruthy();
     expect(Object.isFrozen(complexStoreCustom._value().specialObject.specialNumber)).toBeTruthy();
     expect(Object.isFrozen(complexStoreCustom._value().specialObject.specialString)).toBeTruthy();
   });

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { EntityState, EntityStore, StoreConfig } from '@datorama/akita';
+import { EntityState, EntityStore, StoreConfig } from '@akita-to-ngrx-signals/core';
 import { Project } from './project.model';
 
 export interface ProjectsState extends EntityState<Project> {}

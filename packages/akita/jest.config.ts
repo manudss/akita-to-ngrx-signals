@@ -4,11 +4,7 @@ const esModules = ['@ngrx', '@ngrx/signals',''].join('*/|');
 export default {
   displayName: 'akita',
   preset: '../../jest.preset.js',
-  moduleNameMapper: {
-    // eslint-disable-next-line @typescript-eslint/naming-convention
-    '^@ngrx/signals/entities$': '<rootDir>/../../packages/ngrx-signals/entities/index.ts',
-    '^@ngrx/signals$': '<rootDir>/../../packages/ngrx-signals/src/index.ts',
-  },
+  setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'],
   globals: {
     'ts-jest': {
       tsconfig: '<rootDir>/tsconfig.spec.json',

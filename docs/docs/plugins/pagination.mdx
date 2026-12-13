@@ -17,7 +17,7 @@ First, we need to create a new provider, let’s say we need paginator for our c
 
 ```ts title="contacts-paginator.ts"
 import { InjectionToken } from '@angular/core';
-import { PaginatorPlugin } from '@datorama/akita';
+import { PaginatorPlugin } from '@akita-to-ngrx-signals/core';
 import { ContactsQuery } from './contacts.query';
 
 export const CONTACTS_PAGINATOR = 
@@ -46,7 +46,7 @@ We call `withControls()`, which will give us an array of pages so we `*ngFor` on
 
 
 ```ts title="contacts.component.ts"
-import { PaginationResponse } from '@datorama/akita';
+import { PaginationResponse } from '@akita-to-ngrx-signals/core';
 import { CONTACTS_PAGINATOR } from './contacts-paginator';
 
 @Component({})
@@ -153,7 +153,7 @@ If you don't want Paginator to be a singleton you can skip the provider part and
 There are times where we want to give our users the ability to filter the data, sort it, or change the number of entries per page. The vital step here is that when we change a filter, sort etc., we want to invalidate the cache, because it may alter the server response. Here is a fully working example of this type of functionality:
 
 ```ts title="contacts.component.ts"
-import { PaginationResponse } from '@datorama/akita';
+import { PaginationResponse } from '@akita-to-ngrx-signals/core';
 import { CONTACTS_PAGINATOR } from './contacts-paginator';
 
 @Component({})
@@ -198,7 +198,7 @@ When each filter emits a new value, we need to invalidate the cache, so that the
 Sometimes you want to save the current filters, so if the user navigates from the current route and comes back you want the filter values to persist. Paginator exposes a `metadata` property where you can set these values. For example:
 
 ```ts title="contacts.component.ts"
-import { PaginationResponse } from '@datorama/akita';
+import { PaginationResponse } from '@akita-to-ngrx-signals/core';
 import { CONTACTS_PAGINATOR } from './contacts-paginator';
 
 @Component({})

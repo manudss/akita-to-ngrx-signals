@@ -295,6 +295,6 @@ Le `routerLink` se résout automatiquement via `item.toLowerCase()` → `bridge 
 
 - **Pas de standalone components** : le playground utilise des modules NgModule avec `standalone: false` — rester cohérent.
 - **Navigation slug** : le `NavComponent` utilise `item.toLowerCase()` comme routerLink, ce qui donnerait `bridge demo` (avec espace). Il faudra soit renommer en `BridgeDemo` et transformer en kebab-case, soit utiliser un tableau d'objets `{ label, route }`.
-- **Path aliases** : utiliser `@datorama/akita` pour Akita et `@ngrx/signals` / `@ngrx/signals/entities` pour les signals (configurés dans `tsconfig.base.json`).
+- **Path aliases** : utiliser `@akita-to-ngrx-signals/core` pour Akita et `@ngrx/signals` / `@ngrx/signals/entities` pour les signals (configurés dans `tsconfig.base.json`).
 - **Pas de HTTP** : les données sont locales (in-memory), pas besoin de service HTTP.
 - **Style** : le playground utilise Materialize CSS — réutiliser les classes existantes (`card`, `btn`, `collection`, etc.).

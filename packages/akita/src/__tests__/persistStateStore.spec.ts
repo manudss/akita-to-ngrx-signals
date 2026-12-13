@@ -1,3 +1,4 @@
+import { EntityStore } from '../lib/entityStore';
 import { StoreConfig } from '../lib/storeConfig';
 import { persistState } from '../lib/persistState';
 import { Store } from '../lib/store';
@@ -39,4 +40,21 @@ describe('Persist state - similar store names', () => {
     expect(todosStore._value().todos).toEqual(['Akita']);
     expect(todosUiStore._value().filter).toEqual('SHOW_COMPLETED');
   });
+});
+
+
+it('merges partial persisted state without losing live active or custom state', async () => {
+  const name = 'persist-entity-contract';
+  const key = 'AkitaPartialEntity';
+  localStorage.setItem(key, JSON.stringify({ [name]: { filter: 'restored' } }));
+  const persistence = persistState({ key, include: [name] });
+  const store = new EntityStore<any>({ filter: 'current', active: 7, other: 'keep' }, { name });
+  try {
+    await tick();
+    expect(store.getValue()).toEqual(expect.objectContaining({ filter: 'restored', active: 7, other: 'keep' }));
+  } finally {
+    persistence.destroy();
+    store.destroy();
+    localStorage.removeItem(key);
+  }
 });

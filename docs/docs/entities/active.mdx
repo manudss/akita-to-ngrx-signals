@@ -7,7 +7,7 @@ The store supports having an `active` property, holding the active entity's `id`
 Here's how to set it up:
 
 ```ts {3} title="todos.store.ts"
-import { EntityState, ActiveState, StoreConfig, EntityStore } from '@datorama/akita';
+import { EntityState, ActiveState, StoreConfig, EntityStore } from '@akita-to-ngrx-signals/core';
 
 export interface TodosState extends EntityState<Todo, number>, ActiveState {}
 
@@ -115,7 +115,7 @@ if (this.query.hasActive(id)) {
 In addition to having one active entity, there are times when we need to manage multiple active entities. Here is how to do it with Akita:
 
 ```ts {3} title="todos.store.ts"
-import { EntityState, MultiActiveState, StoreConfig } from '@datorama/akita';
+import { EntityState, MultiActiveState, StoreConfig } from '@akita-to-ngrx-signals/core';
 
 export interface TodosState extends EntityState<Todo, number>, MultiActiveState {}
 

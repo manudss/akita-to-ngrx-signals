@@ -1,5 +1,5 @@
 {
-  "name": "@datorama/akita",
+  "name": "@akita-to-ngrx-signals/core",
   "version": "8.0.1",
   "description": "A Reactive State Management Tailored-Made for JS Applications",
   "keywords": [
@@ -16,18 +16,33 @@
     "redux",
     "reactive"
   ],
-  "homepage": "https://github.com/datorama/akita/tree/master/libs/akita#readme",
+  "homepage": "https://github.com/manudss/akita-to-ngrx-signals#readme",
   "bugs": {
-    "url": "https://github.com/datorama/akita/issues"
+    "url": "https://github.com/manudss/akita-to-ngrx-signals/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/datorama/akita",
-    "directory": "libs/akita"
+    "url": "git+https://github.com/manudss/akita-to-ngrx-signals.git",
+    "directory": "packages/akita"
   },
   "license": "Apache-2.0",
   "author": "Netanel Basal",
   "peerDependencies": {
-    "rxjs": "*"
-  }
+    "rxjs": "*",
+    "@ngrx/signals": "^19.0.0 || ^20.0.0 || ^21.0.0 || ^22.0.0",
+    "@angular/core": ">=19.0.0"
+  },
+  "bin": {
+    "akita-to-ngrx-signals-migrate": "./migration/migrate-akita-imports.cjs"
+  },
+  "schematics": "./schematics/collection.json",
+  "ng-add": {
+    "save": "dependencies"
+  },
+  "contributors": [
+    {
+      "name": "manudss",
+      "url": "https://github.com/manudss"
+    }
+  ]
 }

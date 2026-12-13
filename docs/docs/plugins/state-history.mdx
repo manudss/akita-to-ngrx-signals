@@ -6,7 +6,7 @@ The `StateHistoryPlugin` provides a convenient way for `undo` and `redo` functio
 To use it you should instantiate a new `StateHistoryPlugin` object, passing the `Query`:
 
 ```ts title="todos.component.ts"
-import { StateHistoryPlugin } from '@datorama/akita';
+import { StateHistoryPlugin } from '@akita-to-ngrx-signals/core';
 
 export class TodosPageComponent {
   private stateHistory: StateHistoryPlugin;
@@ -70,7 +70,7 @@ In addition to the general history functionality,  Akita also provides a powerfu
 A good example is when you have a table or a list of entities that the users can modify, and you want to give them a way to undo/redo their changes per entity. Here is how you can do it:
 
 ```ts
-import { EntityStateHistoryPlugin } from '@datorama/akita';
+import { EntityStateHistoryPlugin } from '@akita-to-ngrx-signals/core';
 
 export class TodosPageComponent {
   private collection: EntityStateHistoryPlugin;

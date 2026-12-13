@@ -1,5 +1,5 @@
 {
-  "name": "@datorama/akita-ng-router-store",
+  "name": "@akita-to-ngrx-signals/ng-router-store",
   "version": "8.0.0",
   "description": "Bindings to connect the Angular Router with Akita store",
   "keywords": [
@@ -8,14 +8,14 @@
     "akita router",
     "angular router"
   ],
-  "homepage": "https://github.com/datorama/akita/tree/master/libs/akita-ng-router-store#readme",
+  "homepage": "https://github.com/manudss/akita-to-ngrx-signals#readme",
   "bugs": {
-    "url": "https://github.com/datorama/akita/issues"
+    "url": "https://github.com/manudss/akita-to-ngrx-signals/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/datorama/akita",
-    "directory": "libs/akita-ng-router-store"
+    "url": "git+https://github.com/manudss/akita-to-ngrx-signals.git",
+    "directory": "packages/ng-router-store"
   },
   "license": "Apache-2.0",
   "maintainers": [
@@ -23,8 +23,14 @@
     "Shahar Kazaz"
   ],
   "peerDependencies": {
-    "@datorama/akita": ">= 8.0.0",
     "@angular/core": ">= 15.0.0",
-    "rxjs": "*"
-  }
+    "rxjs": "*",
+    "@akita-to-ngrx-signals/core": ">= 8.0.0"
+  },
+  "contributors": [
+    {
+      "name": "manudss",
+      "url": "https://github.com/manudss"
+    }
+  ]
 }

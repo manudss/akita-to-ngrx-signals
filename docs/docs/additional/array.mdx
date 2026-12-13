@@ -31,7 +31,7 @@ We have an `EntityStore` which holds a collection of articles. Each `article` ho
 ### `arrayAdd`
 
 ```ts
-import { arrayAdd } from '@datorama/akita';
+import { arrayAdd } from '@akita-to-ngrx-signals/core';
 
 articlesStore.update(1, ({ comments }) => ({
   comments: arrayAdd(comments, newComments)
@@ -41,7 +41,7 @@ articlesStore.update(1, ({ comments }) => ({
 ### `arrayRemove`
 
 ```ts
-import { arrayRemove } from '@datorama/akita';
+import { arrayRemove } from '@akita-to-ngrx-signals/core';
 
 articlesStore.update(1, ({ comments }) => ({
   comments: arrayRemove(comments, ids)
@@ -56,7 +56,7 @@ articlesStore.update(1, ({ comments }) => ({
 ### `arrayUpdate`
 
 ```ts
-import { arrayUpdate } from '@datorama/akita';
+import { arrayUpdate } from '@akita-to-ngrx-signals/core';
 
 articlesStore.update(1, ({ comments }) => ({
   comments: arrayUpdate(comments, id/s, { text: 'New text' })
@@ -71,7 +71,7 @@ articlesStore.update(1, ({ comments }) => ({
 ### `arrayUpsert`
 
 ```ts
-import { arrayUpsert } from '@datorama/akita';
+import { arrayUpsert } from '@akita-to-ngrx-signals/core';
 
 articlesStore.update(1, ({ comments }) => ({
   comments: arrayUpsert(comments, id, { text: 'New text' })
@@ -102,7 +102,7 @@ Akita provides two common comparators for `arrayToggle`: The `byId()` and `byKey
 Toggling an array of objects:
 
 ```ts
-import { arrayToggle } from '@datorama/akita';
+import { arrayToggle } from '@akita-to-ngrx-signals/core';
 
 articlesStore.update(1, ({ comments }) => ({
   comments: arrayToggle(comments, { id: 1, text: 'New text' }, byId())
@@ -112,7 +112,7 @@ articlesStore.update(1, ({ comments }) => ({
 Toggling an array of primitive values:
 
 ```ts
-import { arrayToggle } from '@datorama/akita';
+import { arrayToggle } from '@akita-to-ngrx-signals/core';
 
 arrayToggle(['a', 'b'], 'c'); // returns ['a', 'b', 'c']
 arrayToggle(['a', 'b', 'c'], 'b'); // returns ['a', 'c']
@@ -121,7 +121,7 @@ arrayToggle(['a', 'b', 'c'], 'b'); // returns ['a', 'c']
 ## Store Usage
 We can use the same helpers for properties belongs to a `Store`. For example:
 ```ts title="auth.store.ts"
-import { arrayAdd } from '@datorama/akita';
+import { arrayAdd } from '@akita-to-ngrx-signals/core';
 
 export interface AuthState {
   permissions: string[];
@@ -145,7 +145,7 @@ export class AuthStore extends Store<AuthState> {
 That takes care of the CRUD operations, but we also have some good stuff added to the `Query`; Akita now provides a special operator to query specific items from a collection - `arrayFind`:
 
 ```ts
-import { arrayFind } from '@datorama/akita';
+import { arrayFind } from '@akita-to-ngrx-signals/core';
 
 const selectComment$ = this.articlesQuery
  .selectEntity(1, 'comments')

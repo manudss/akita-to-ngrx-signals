@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { ID } from '@datorama/akita';
+import { ID } from '@akita-to-ngrx-signals/core';
 import { patchState } from '@ngrx/signals';
 import { addEntity, removeEntity, updateEntity, updateAllEntities } from '@ngrx/signals/entities';
 import { ProjectsStore } from '../state/projects.store';
@@ -60,12 +60,12 @@ export class SignalsPanelComponent implements OnInit {
 
   toggleStatus(id: ID, currentStatus: ProjectStatus) {
     const next: ProjectStatus = currentStatus === 'active' ? 'archived' : 'active';
-    patchState(this.projectsSigStore, updateEntity({ id: id as any, changes: { status: next } }));
+    patchState(this.projectsSigStore, updateEntity({ id: id as any, changes: { status: next } as any }));
     patchState(this.dashboardSigStore, { lastUpdatedBy: 'signals' });
   }
 
   archiveAll() {
-    patchState(this.projectsSigStore, updateAllEntities({ status: 'archived' as const }));
+    patchState(this.projectsSigStore, updateAllEntities({ status: 'archived' as const } as any));
     patchState(this.dashboardSigStore, { lastUpdatedBy: 'signals' });
   }
 }

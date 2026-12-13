@@ -11,7 +11,7 @@ Specifically, this service can be extremely useful in systems that use strict ur
 After installing Akita, we simply run:
 
 ```bash
-npm install @datorama/akita-ng-entity-service
+npm install @akita-to-ngrx-signals/ng-entity-service
 ```
 
 Let’s use [JSONPlaceholder](https://jsonplaceholder.typicode.com/) as our REST API and quickly scaffold a feature for Posts. To get started we run:
@@ -27,7 +27,7 @@ import {
   HttpMethod,
   NG_ENTITY_SERVICE_CONFIG,
   NgEntityServiceGlobalConfig
-} from '@datorama/akita-ng-entity-service';
+} from '@akita-to-ngrx-signals/ng-entity-service';
 
 @NgModule({
   ...
@@ -49,7 +49,7 @@ Note that if you have server calls that use a different base url than the one yo
 
 ```ts title="posts.service.ts"
 import { Injectable } from '@angular/core';
-import { NgEntityService } from '@datorama/akita-ng-entity-service';
+import { NgEntityService } from '@akita-to-ngrx-signals/ng-entity-service';
 import { PostsState, PostsStore } from './posts.store';
 
 @Injectable({ providedIn: 'root' })
@@ -131,7 +131,7 @@ Loading indication is a very common scenario — we often need to display to the
 Akita’s Entity Service comes with a built-in solution for these cases; The `NgEntityServiceLoader` can listen to any entity service’s built-in method and give us an indication of its loading status:
 
 ```ts title="posts.component.ts"
-import { NgEntityServiceLoader } from '@datorama/akita-ng-entity-service';
+import { NgEntityServiceLoader } from '@akita-to-ngrx-signals/ng-entity-service';
 
 @Component()
 export class PostsPageComponent {
@@ -179,7 +179,7 @@ In addition to that there are cases when we need to know whether certain operati
 For this purpose the Entity Service package provides the `NgEntityServiceNotifier` service, which we can subscribe to and get the status of any HTTP call that was made:
 
 ```ts title="notification.service.ts"
-import { NgEntityServiceNotifier } from '@datorama/akita-ng-entity-service';
+import { NgEntityServiceNotifier } from '@akita-to-ngrx-signals/ng-entity-service';
 
 class NotificationService {
   constructor(private notifier: NgEntityServiceNotifier) {}
@@ -208,7 +208,7 @@ The resulting data looks like this:
 The package also exposes built-in operators, which allow us to filter the `type`, `store`, and `HTTP` method. For example:
 
 ```ts
-import { NgEntityServiceNotifier, filterMethod, ofType, filterStore } from '@datorama/akita-ng-entity-service';
+import { NgEntityServiceNotifier, filterMethod, ofType, filterStore } from '@akita-to-ngrx-signals/ng-entity-service';
 
 this.notifier.action$.pipe(filterStore('posts'), ofType('success'), filterMethod('DELETE'));
 ```

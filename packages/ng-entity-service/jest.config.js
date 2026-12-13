@@ -5,6 +5,7 @@ module.exports = {
   globals: {
     'ts-jest': {
       tsconfig: '<rootDir>/tsconfig.spec.json',
+      isolatedModules: true,
       stringifyContentPathRegex: '\\.(html|svg)$',
     },
   },

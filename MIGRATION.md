@@ -1,0 +1,43 @@
+# Migrating from Akita
+
+Akita's public API is kept. The state now lives in an `@ngrx/signals` store, so your stores, queries and services keep working.
+
+## Migrate now, with built tarballs
+
+1. Build the `beta` tarballs and add them to your app as described in [installation](docs/docs/installation.mdx). Keep the resulting `file:` entries and the matching Angular/NgRx majors.
+2. Update the source imports using the table below. You can preview the import rewrite with `yarn exec akita-to-ngrx-signals-migrate src -- --dry-run`; remove `-- --dry-run` to apply it under `src` only. For source in another directory, give its path instead.
+3. Remove any legacy dependencies still listed in your app's `package.json`, including the retired DevTools module and its setup. Reinstall with Yarn, build, and run your app's tests. If you use `@StoreConfig`, enable `experimentalDecorators` in `tsconfig.json`.
+
+For the new Signal APIs and the way they share state with Akita queries, see [how the bridge works](docs/docs/signal-store.mdx).
+
+## After registry publication: use the schematic
+
+```sh
+ng add @akita-to-ngrx-signals/core       # once stable is published
+ng add @akita-to-ngrx-signals/core@beta  # once a beta is published
+```
+
+The schematic rewrites supported imports and dependency names, configures `experimentalDecorators` and removes common legacy DevTools setup. It selects NgRx 19–22 to match the Angular major, keeps an existing NgRx dependency and warns if the Angular version cannot be inferred. When run from a beta of core, migrated companion packages use the beta tag. Options: `--skip-install`, `--skip-migration`, `--path`, `--alias`, `--package-manager`. To run the import rewrite alone, use `ng generate @akita-to-ngrx-signals/core:migrate-imports`.
+
+## Keep `@datorama/akita` imports (alias mode)
+
+If a third-party package (or code you cannot edit) imports `@datorama/akita`, do not rewrite the imports. Install this library under the old names instead. Run `ng add @akita-to-ngrx-signals/core --alias`, or `npx akita-to-ngrx-signals-migrate . --alias [--package-manager npm|yarn|pnpm] [--dry-run]`, which changes only `package.json`. Each `@datorama/akita*` dependency becomes an npm alias, such as `"@datorama/akita": "npm:@akita-to-ngrx-signals/core@^<version>"`. The commands also make nested dependencies use the alias: npm `overrides`, Yarn `resolutions` or pnpm `pnpm.overrides`, depending on the lockfile. The default (rewriting the imports) remains the recommended path: it installs one copy of the library and adds no override.
+
+The two installed copies share the store registry, the config, transactions, the current action and the prod mode. Keep the same version range for both names. Classes are not shared across copies (`instanceof`), and packages that use Akita internals are not covered. Plugin packages are aliased with the release tag (`latest` or `beta`), because their versions differ from the core version. Your lockfile pins them. The sharing applies to every copy on the page, so independently built apps (micro-frontends) share one registry. Set `globalThis.__AKITA_TO_NGRX_SIGNALS_ISOLATE__ = true` before loading them to keep them apart. In Jest, `jest.resetModules()` no longer resets the registry, config or prod mode. See [alias mode in the installation guide](docs/docs/installation.mdx#keep-datoramaakita-imports-alias-mode) for the generated fields, local tarballs and the limits.
+
+## Packages
+
+| Akita | This library |
+| --- | --- |
+| `@datorama/akita` | `@akita-to-ngrx-signals/core` |
+| `@datorama/akita-ng-entity-service` | `@akita-to-ngrx-signals/ng-entity-service` |
+| `@datorama/akita-ng-router-store` | `@akita-to-ngrx-signals/ng-router-store` |
+| `@datorama/akita-ng-effects` | `@akita-to-ngrx-signals/ng-effects` (same public API: `AkitaNgEffectsModule`, `Actions`, `@Effect`, `createEffect`, `ofType`, `createAction`) |
+| `@datorama/akita-ngdevtools` | retired; remove the legacy module and its setup |
+| `@datorama/akita-cli` | not covered |
+
+## Known differences
+
+- `EntityStore.update(state)` (the non-entity form) deep-freezes the new state in dev mode. Akita did not freeze the objects you pass there; `Store.update()` of a plain store does not freeze them either.
+- `upsertMany()` stores an id given twice for a new entity once. Akita added it twice to `ids` (the NgRx entity state cannot hold duplicate ids).
+- Writes made directly on `store.signalStore` with NgRx updaters do not run the Akita hooks (`akitaPreAddEntity`, `akitaPreUpdateEntity`) or change `hasCache`. See [the SignalStore bridge](docs/docs/signal-store.mdx).

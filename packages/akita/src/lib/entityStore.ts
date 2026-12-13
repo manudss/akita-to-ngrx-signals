@@ -3,8 +3,9 @@ import { logAction, setAction } from './actions';
 import { addEntities, AddEntitiesOptions } from './addEntities';
 import { coerceArray } from './coerceArray';
 import { DEFAULT_ID_KEY } from './defaultIDKey';
+import { hasActiveState, resolveActiveEntity } from './activeState';
 import { EntityAction, EntityActions } from './entityActions';
-import { isDev } from './env';
+import { __DEV__, isDev } from './env';
 import { getActiveEntities, SetActiveOptions } from './getActiveEntities';
 import { getInitialEntitiesState } from './getInitialEntitiesState';
 import { hasEntity } from './hasEntity';
@@ -18,8 +19,8 @@ import { setEntities, SetEntities } from './setEntities';
 import { Store } from './store';
 import { StoreConfigOptions } from './storeConfig';
 import { transaction } from './transaction';
-import { commit, isTransactionInProcess } from './transaction';
 import {
+  AkitaEntityConfig,
   Constructor,
   CreateStateCallback,
   EntityState,
@@ -34,23 +35,10 @@ import {
   UpsertStateCallback,
 } from './types';
 import { updateEntities } from './updateEntities';
-import {
-  addEntity,
-  addEntities as addEntitiesNgrx,
-  removeEntity,
-  removeEntities as removeEntitiesNgrx,
-  setAllEntities,
-  setEntity,
-  updateEntity,
-  withEntities,
-  removeAllEntities,
-  SelectEntityId, entityConfig
-} from '@ngrx/signals/entities';
+import { entityConfig, SelectEntityId, setAllEntities, withEntities } from '@ngrx/signals/entities';
 
-import { getState, patchState, type, withState } from '@ngrx/signals';
-import { STATE_SOURCE } from '@ngrx/signals';
-import { entitiesToArray } from './entitiesToArray';
-import { _akitaUpdateFlag } from './store';
+import { getState, type } from '@ngrx/signals';
+import { replaceState } from './stateSource';
 
 /**
  *
@@ -74,16 +62,29 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
   private entityActions = new Subject<EntityAction<IDType>>();
   private entityIdChanges = new Subject<{ newId: IDType; oldId: IDType; pending: boolean }>();
 
+  /** Last entityMap/ids seen by the watcher, to find what a direct signal store write changed. */
+  private lastEntityMap: Record<string, EntityType>;
+  private lastIds: IDType[];
+  private _entityConfig: AkitaEntityConfig<EntityType>;
+
   constructor(initialState: Partial<S> = {}, protected options: Partial<StoreConfigOptions> = {}) {
     super({ ...getInitialEntitiesState(), ...initialState }, options);
+    this.rememberEntities();
+  }
+
+  /**
+   * The `withEntities()` config of the signal store (entity type and `selectId` from the store `idKey`), for the
+   * `@ngrx/signals/entities` updaters: `patchState(store.signalStore, addEntity(entity, store.entityConfig))`.
+   */
+  get entityConfig(): AkitaEntityConfig<EntityType> {
+    if (!this._entityConfig) {
+      this._entityConfig = entityConfig({ entity: type<EntityType>(), selectId: this._selectId });
+    }
+    return this._entityConfig;
   }
 
   protected withAdditionalSignalStoreConfig(): any[] {
-    const withEntitiesConfig = entityConfig({
-      entity: type<EntityType>(),
-      selectId: this._selectId,
-    });
-    return [withEntities<EntityType>(withEntitiesConfig)];
+    return [withEntities<EntityType>(this.entityConfig)];
   }
 
   /**
@@ -101,9 +102,8 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
    * - entityMap key is removed from the result
    * - ids, loading, error, active, custom fields passed through
    */
-  _value(): S {
-    const sigState = getState(this._signalStore) as any;
-    const { entityMap, ...rest } = sigState;
+  protected _readState(): S {
+    const { entityMap, ...rest } = getState(this._signalStore) as any;
     return {
       ...rest,
       entities: entityMap ?? {},
@@ -111,12 +111,12 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
   }
 
   /**
-   * Override _setState to properly route entity and non-entity state updates.
-   * Entity fields (entities hashmap, ids) → ngrx entity updaters (source of truth)
-   * Non-entity fields → completely replaced using STATE_SOURCE.set to match Akita semantics
+   * Akita state → signal store. As in Akita, `entities` and `ids` are stored as given (same references);
+   * when both are the current ones (setLoading, setActive, update({...})...), entityMap and ids are left untouched.
+   * Non-entity fields are completely replaced to match Akita semantics.
    */
   _setState(newState: ((state: Readonly<S>) => S) | S, _dispatchAction = true) {
-    const stateToUpdate: S = isFunction(newState) ? (newState as any)(this._value()) : newState;
+    const stateToUpdate: S = isFunction(newState) ? this._freezeInDev((newState as any)(this._value())) : newState;
 
     // Guard: arrays are not valid entity store state objects (legacy test hack).
     // Skip silently — they don't carry meaningful structured entity state.
@@ -125,54 +125,110 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
     }
 
     const { entities, ids, ...nonEntityState } = stateToUpdate as any;
-    const hasEntityChanges = entities !== undefined;
 
-    _akitaUpdateFlag.isUpdating = true;
-    try {
-      const currentSigState = getState(this._signalStore) as any;
-
-      // Build valid non-entity state from current state:
-      // keep ALL current fields EXCEPT ngrx entity internals (entityMap, ids)
-      const currentNonEntityState: any = {};
-      for (const key of Object.keys(currentSigState)) {
-        if (key !== 'entityMap' && key !== 'ids') {
-          currentNonEntityState[key] = currentSigState[key];
-        }
-      }
+    this._setStateFlag(_dispatchAction);
+    this._batch(() => {
+      const current = getState(this._signalStore) as any;
+      let entityMap = current.entityMap;
+      let nextIds = current.ids;
+      const hasEntityChanges = entities !== undefined && (entities !== current.entityMap || (ids !== undefined && ids !== current.ids));
 
       if (hasEntityChanges) {
-        // Build entity array from the Akita hashmap
-        const idsToUse: any[] = ids || Object.keys(entities || {});
-        const entityArray = idsToUse.map((id) => entities[id]).filter(Boolean) as EntityType[];
-
-        patchState(this._signalStore, setAllEntities(entityArray, { selectId: this._selectId }));
-
-        const updatedEntitySigState = getState(this._signalStore) as any;
-        (this._signalStore[STATE_SOURCE] as any).set({
-          entityMap: updatedEntitySigState.entityMap,
-          ids: updatedEntitySigState.ids,
-          ...currentNonEntityState,
-          ...nonEntityState,
-        });
-      } else {
-        // No entity changes: REPLACE with current entity signals + merged non-entity fields
-        (this._signalStore[STATE_SOURCE] as any).set({
-          entityMap: currentSigState.entityMap,
-          ids: currentSigState.ids,
-          ...currentNonEntityState,
-          ...nonEntityState,
-        });
+        if (Array.isArray(ids)) {
+          entityMap = entities || {};
+          nextIds = ids;
+        } else {
+          // No ids: derive them from the entities (ngrx selectId).
+          const map = entities || {};
+          const rebuilt = setAllEntities(
+            Object.keys(map)
+              .map((id) => map[id])
+              .filter(Boolean) as EntityType[],
+            { selectId: this._selectId }
+          )(current);
+          entityMap = rebuilt.entityMap;
+          nextIds = rebuilt.ids;
+        }
       }
-    } finally {
-      _akitaUpdateFlag.isUpdating = false;
-    }
+      replaceState(this._signalStore, { entityMap, ids: nextIds, ...nonEntityState });
+      if (hasEntityChanges) this._freezeEntitiesInDev(nextIds);
+    });
+  }
 
-    if (isTransactionInProcess()) {
-      this._handleEntityTransaction();
+  /**
+   * EntityStore keeps the dev freeze of `update(state)` (see contractAcrossNgrx.spec.ts), a plain Store does not.
+   * @internal
+   */
+  protected _commitUpdate(state: S) {
+    this._setState(() => state);
+  }
+
+  /** @internal */
+  protected _onAkitaWrite() {
+    this.rememberEntities();
+  }
+
+  /**
+   * A direct write on `signalStore` (e.g. NgRx entity updaters) gets the Akita side effects of the matching
+   * Akita operation: dev freeze, active reset, UI store sync and entity actions.
+   * @internal
+   */
+  protected _onDirectWrite() {
+    const state = getState(this._signalStore) as any;
+    const prevMap = this.lastEntityMap;
+    const prevIds = this.lastIds;
+    this.rememberEntities();
+    if (!prevIds || (state.entityMap === prevMap && state.ids === prevIds)) {
+      super._onDirectWrite();
       return;
     }
 
-    this.dispatch(this._value(), _dispatchAction);
+    const nextIds: IDType[] = state.ids || [];
+    const map = state.entityMap;
+    let added: IDType[] = [];
+    let removed: IDType[] = [];
+    const updated: IDType[] = [];
+    if (nextIds === prevIds) {
+      // Same ids (updateEntity, updateEntities...): one pass over the entity references.
+      if (map !== prevMap) {
+        for (const id of nextIds) {
+          if (map[id as any] !== prevMap[id as any]) updated.push(id);
+        }
+      }
+    } else {
+      const prevSet = new Set(prevIds);
+      const nextSet = new Set(nextIds);
+      added = nextIds.filter((id) => !prevSet.has(id));
+      removed = prevIds.filter((id) => !nextSet.has(id));
+      if (map !== prevMap) {
+        for (const id of nextIds) {
+          if (prevSet.has(id) && map[id as any] !== prevMap[id as any]) updated.push(id);
+        }
+      }
+    }
+
+    // One Akita notification for the write and the active reset (flushed when the batch ends).
+    this._batch(() => {
+      this._freezeEntitiesInDev([...added, ...updated]);
+      if (removed.length && hasActiveState(state)) {
+        const active = resolveActiveEntity({ active: state.active, ids: nextIds, entities: state.entityMap } as any);
+        if (active !== state.active) {
+          replaceState(this._signalStore, { ...(getState(this._signalStore) as any), active });
+        }
+      }
+    });
+
+    if (removed.length) this.handleUIRemove(removed);
+    if (added.length && this.hasInitialUIState()) this.handleUICreation(true);
+    removed.length && this.entityActions.next({ type: EntityActions.Remove, ids: removed });
+    added.length && this.entityActions.next({ type: EntityActions.Add, ids: added });
+    updated.length && this.entityActions.next({ type: EntityActions.Update, ids: updated });
+  }
+
+  private rememberEntities() {
+    const state = getState(this._signalStore) as any;
+    this.lastEntityMap = state.entityMap;
+    this.lastIds = state.ids;
   }
 
   /** Convenience getter for the selectId function */
@@ -180,35 +236,27 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
     return (entity: EntityType) => (entity as any)[this.idKey];
   }
 
-  /**
-   * Perform entity mutations directly on the signal store (source of truth).
-   * Sets _akitaUpdateFlag to suppress watchState auto-dispatch, then dispatches manually.
-   * Respects Akita's transaction system.
-   */
-  private _patchEntities(mutateFn: () => void, dispatchAction = true) {
-    _akitaUpdateFlag.isUpdating = true;
-    try {
+  /** Entity mutations go straight to the signal store (source of truth), grouped in one notification. */
+  private _patchEntities(mutateFn: () => void, touchedIds: Iterable<unknown> = []) {
+    this._setStateFlag(true);
+    this._batch(() => {
       mutateFn();
-    } finally {
-      _akitaUpdateFlag.isUpdating = false;
-    }
-
-    if (isTransactionInProcess()) {
-      this._handleEntityTransaction();
-      return;
-    }
-
-    this.dispatch(this._value(), dispatchAction);
+      this._freezeEntitiesInDev(touchedIds);
+    });
   }
 
-  private _inEntityTransaction = false;
-  private _handleEntityTransaction() {
-    if (!this._inEntityTransaction) {
-      this._inEntityTransaction = true;
-      commit().subscribe(() => {
-        this._inEntityTransaction = false;
-        this.dispatch(this._value());
-      });
+  /**
+   * Dev mode: visit only entities touched by a mutation (already frozen entities are skipped).
+   */
+  private _freezeEntitiesInDev(ids: Iterable<unknown>) {
+    if (!__DEV__) return;
+    const map = (getState(this._signalStore) as any).entityMap;
+    if (!map) return;
+    for (const id of ids) {
+      const entity = map[String(id)];
+      if (entity !== null && typeof entity === 'object' && !Object.isFrozen(entity)) {
+        this.deepFreeze(entity);
+      }
     }
   }
 
@@ -246,27 +294,27 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
     const isNativePreAdd = this.akitaPreAddEntity === EntityStore.prototype.akitaPreAddEntity;
     this.setHasCache(true, { restartTTL: true });
 
-    const newState = setEntities<EntityState, EntityType>({
-      state: this._value(),
-      entities,
-      idKey: this.idKey,
-      preAddEntity: this.akitaPreAddEntity.bind(this),
-      isNativePreAdd,
-    });
+    this._setState((state) => {
+      const newState = setEntities({
+        state,
+        entities,
+        idKey: this.idKey,
+        preAddEntity: this.akitaPreAddEntity.bind(this),
+        isNativePreAdd,
+      });
 
-    const activeId = isUndefined(options.activeId) === false ? options.activeId : newState.active;
-    const orderedEntities = newState.ids.map((id) => newState.entities[id]).filter(Boolean) as EntityType[];
+      if (isUndefined(options.activeId) === false) {
+        (newState as any).active = options.activeId;
+      }
 
-    this._patchEntities(() => {
-      patchState(this._signalStore, setAllEntities(orderedEntities, { selectId: this._selectId }));
-      patchState(this._signalStore, { loading: newState.loading, active: activeId } as any);
+      return newState;
     });
 
     if (this.hasInitialUIState()) {
       this.handleUICreation();
     }
 
-    this.entityActions.next({ type: EntityActions.Set, ids: newState.ids as IDType[] });
+    this.entityActions.next({ type: EntityActions.Set, ids: this.ids });
   }
 
   /**
@@ -281,36 +329,31 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
    * this.store.add(Entity, { loading: false })
    */
   add(entities: OrArray<EntityType>, options: AddEntitiesOptions = { loading: false }) {
-    const collection = coerceArray(entities).map((entity) => this.akitaPreAddEntity(entity)) as EntityType[];
+    const collection = coerceArray(entities);
 
     if (isEmpty(collection)) return;
 
-    const existingIds = this.ids;
-    const newEntities = collection.filter((entity) => !existingIds.includes(entity[this.idKey]));
-    if (isEmpty(newEntities)) return;
-
-    isDev() && setAction('Add Entity');
-
-    const addedIds: IDType[] = newEntities.map((entity) => entity[this.idKey]);
-
-    this._patchEntities(() => {
-      if (options?.prepend) {
-        // Prepend: manually reorder ids in signal store
-        patchState(this._signalStore, addEntitiesNgrx(newEntities, { selectId: this._selectId }));
-        const currentIds = (this._signalStore as any).ids() as IDType[];
-        const prependedIds = [...addedIds.reverse(), ...currentIds.filter((id) => !addedIds.includes(id))];
-        patchState(this._signalStore as any, { ids: prependedIds });
-      } else {
-        patchState(this._signalStore, addEntitiesNgrx(newEntities, { selectId: this._selectId }));
-      }
-      patchState(this._signalStore as any, { loading: options.loading });
+    // As in Akita: existing ids (hashmap lookup) are skipped before akitaPreAddEntity runs.
+    const data = addEntities({
+      state: this._value(),
+      preAddEntity: this.akitaPreAddEntity.bind(this),
+      entities: collection,
+      idKey: this.idKey,
+      options,
     });
 
-    if (this.hasInitialUIState()) {
-      this.handleUICreation(true);
-    }
+    if (data) {
+      isDev() && setAction('Add Entity');
+      data.newState.loading = options.loading;
 
-    this.entityActions.next({ type: EntityActions.Add, ids: addedIds });
+      this._setState(() => data.newState);
+
+      if (this.hasInitialUIState()) {
+        this.handleUICreation(true);
+      }
+
+      this.entityActions.next({ type: EntityActions.Add, ids: data.newIds });
+    }
   }
 
   /**
@@ -369,6 +412,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         };
 
     let updatedState: S;
+    const touchedIds = ids.slice();
     this._patchEntities(() => {
       updatedState = updateEntities<S, EntityType>({
         idKey: this.idKey,
@@ -378,6 +422,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         newStateOrFn,
         producerFn: this._producerFn,
         onEntityIdChanges: (oldId: IDType, newId: IDType) => {
+          touchedIds.push(newId);
           entityIdChanged = { oldId, newId };
           this.entityIdChanges.next({ ...entityIdChanged, pending: true });
         },
@@ -388,24 +433,27 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
         // This is critical for reference equality tests (ids.toBe(idsBeforeUpdate))
         const currentSigState = getState(this._signalStore) as any;
         const newEntityMap = { ...currentSigState.entityMap };
-        for (const id of (updatedState as any).ids) {
+        for (const id of ids) {
           const entity = (updatedState as any).entities[id];
-          if (entity !== undefined) {
+          if (Object.prototype.hasOwnProperty.call((updatedState as any).entities, id) && entity !== undefined) {
             newEntityMap[String(id)] = entity;
           }
         }
         // Use STATE_SOURCE.set to REPLACE with updated entityMap but SAME ids reference
-        (this._signalStore[STATE_SOURCE] as any).set({
+        replaceState(this._signalStore, {
           ...currentSigState,
           entityMap: newEntityMap,
           // ids stays the same reference as currentSigState.ids ← key for toBe test
         });
       } else {
-        // ID changed: full rebuild needed
-        const entityArray = (updatedState as any).ids.map((id) => (updatedState as any).entities[id]).filter(Boolean) as EntityType[];
-        patchState(this._signalStore, setAllEntities(entityArray, { selectId: this._selectId }));
+        // ID changed: store the new hashmap and ids as Akita computed them
+        replaceState(this._signalStore, {
+          ...(getState(this._signalStore) as any),
+          entityMap: (updatedState as any).entities,
+          ids: (updatedState as any).ids,
+        });
       }
-    });
+    }, touchedIds);
 
     if (entityIdChanged) {
       this.entityIdChanges.next({ ...entityIdChanged, pending: false });
@@ -489,38 +537,41 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
   upsertMany(entities: EntityType[], options: { baseClass?: Constructor; loading?: boolean } = {}) {
     const addedIds = [];
     const updatedIds = [];
-    const toAdd: EntityType[] = [];
-    const toUpdate: EntityType[] = [];
+    const updatedEntities = {};
 
+    // As in Akita: the result of the hooks replaces the stored entity (class instances kept, removed props gone).
     for (const entity of entities) {
       const withPreCheckHook = this.akitaPreCheckEntity(entity);
       const id = withPreCheckHook[this.idKey];
       if (hasEntity(this.entities, id)) {
         const prev = this._value().entities[id];
-        const merged = { ...prev, ...withPreCheckHook };
+        const merged = { ...this._value().entities[id], ...withPreCheckHook };
         const next = options.baseClass ? new options.baseClass(merged) : merged;
         const withHook = this.akitaPreUpdateEntity(prev, next);
-        toUpdate.push(withHook);
-        updatedIds.push(withHook[this.idKey]);
+        const nextId = withHook[this.idKey];
+        updatedEntities[nextId] = withHook;
+        updatedIds.push(nextId);
       } else {
         const newEntity = options.baseClass ? new options.baseClass(withPreCheckHook) : withPreCheckHook;
         const withHook = this.akitaPreAddEntity(newEntity);
-        toAdd.push(withHook);
-        addedIds.push(withHook[this.idKey]);
+        const nextId = withHook[this.idKey];
+        addedIds.push(nextId);
+        updatedEntities[nextId] = withHook;
       }
     }
 
     isDev() && logAction('Upsert Many');
 
-    this._patchEntities(() => {
-      if (toAdd.length) {
-        patchState(this._signalStore, addEntitiesNgrx(toAdd, { selectId: this._selectId }));
-      }
-      for (const entity of toUpdate) {
-        patchState(this._signalStore, updateEntity({ id: entity[this.idKey] as any, changes: entity as any }));
-      }
-      patchState(this._signalStore as any, { loading: !!options.loading });
-    });
+    this._setState((state) => ({
+      ...state,
+      // An id given twice is stored once (Akita stored it twice).
+      ids: addedIds.length ? [...state.ids, ...new Set(addedIds)] : state.ids,
+      entities: {
+        ...state.entities,
+        ...updatedEntities,
+      },
+      loading: !!options.loading,
+    }));
 
     updatedIds.length && this.entityActions.next({ type: EntityActions.Update, ids: updatedIds });
     addedIds.length && this.entityActions.next({ type: EntityActions.Add, ids: addedIds });
@@ -541,14 +592,19 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
   replace(ids: IDS, newState: Partial<EntityType>) {
     const toArray = coerceArray(ids);
     if (isEmpty(toArray)) return;
+    const replaced = {};
+    for (const id of toArray) {
+      replaced[id] = { ...newState, [this.idKey]: id };
+    }
     isDev() && setAction('Replace Entity', ids);
-
-    this._patchEntities(() => {
-      for (const id of toArray) {
-        const entity = { ...newState, [this.idKey]: id } as EntityType;
-        patchState(this._signalStore, setEntity(entity, { selectId: this._selectId }));
-      }
-    });
+    // As in Akita: only the hashmap changes, an unknown id is not added to `ids`.
+    this._setState((state) => ({
+      ...state,
+      entities: {
+        ...state.entities,
+        ...replaced,
+      },
+    }));
   }
 
   /**
@@ -560,19 +616,18 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
    * this.store.move(fromIndex, toIndex)
    */
   move(from: number, to: number) {
-    isDev() && setAction('Move Entity');
     const ids = this.ids.slice();
     ids.splice(to < 0 ? ids.length + to : to, 0, ids.splice(from, 1)[0]);
 
-    // Rebuild entity array in new order so setAllEntities creates a new entityMap reference.
-    // This is required because selectAll() watches state.entities (= entityMap) for changes,
-    // and distinctUntilChanged would filter the emission if entityMap reference is unchanged.
-    const entityMap = (this._signalStore as any).entityMap() ?? {};
-    const reorderedEntities = ids.map((id) => entityMap[id]).filter(Boolean) as EntityType[];
-
-    this._patchEntities(() => {
-      patchState(this._signalStore, setAllEntities(reorderedEntities, { selectId: this._selectId }));
-    });
+    isDev() && setAction('Move Entity');
+    this._setState((state) => ({
+      ...state,
+      // Change the entities reference so that selectAll emit
+      entities: {
+        ...state.entities,
+      },
+      ids,
+    }));
   }
 
   /**
@@ -606,18 +661,7 @@ export class EntityStore<S extends EntityState = any, EntityType = getEntityType
 
     isDev() && setAction('Remove Entity', ids);
 
-    this._patchEntities(() => {
-      if (idPassed) {
-        patchState(this._signalStore, removeEntitiesNgrx(ids as any[]));
-      } else {
-        patchState(this._signalStore, removeAllEntities());
-      }
-      // Update active if needed
-      const newState = removeEntities({ state: this._value(), ids });
-      if ((newState as any).active !== this.active) {
-        patchState(this._signalStore as any, { active: (newState as any).active });
-      }
-    });
+    this._setState((state: StateWithActive<S>) => removeEntities({ state, ids }));
 
     if (!idPassed) {
       this.setHasCache(false);

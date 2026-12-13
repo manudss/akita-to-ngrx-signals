@@ -1,37 +1,96 @@
-name: '@datorama/akita'
+name: 'akita-to-ngrx-signals CI'
 
 on:
+  push:
+    branches: [master, beta, feat/**, feature/**]
   pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Skip superseded runs of the same event. PRs and pushes remain distinct so fork PRs
+  # and branch-protection checks are not lost when GitHub dispatches events in either order.
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    name: build (@ngrx/signals ${{ matrix.ngrx }})
+    continue-on-error: ${{ matrix.experimental }}
     strategy:
-      fail-fast: true
+      fail-fast: false
+      matrix:
+        # Isolate NgRx compatibility; the witness covers matching real Angular + NgRx majors.
+        ngrx: ['locked', '19.2.1', '20', '21', '22']
+        experimental: [false]
+        include:
+          - ngrx: latest
+            experimental: true
 
     steps:
-      - uses: actions/checkout@v2
-      - name: Cache node modules
-        uses: actions/cache@v2
-        env:
-          cache-name: cache-node-modules
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          path: ~/.npm
-          key: ${{ runner.os }}-build-${{ env.cache-name }}-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-build-${{ env.cache-name }}-
-            ${{ runner.os }}-build-
-            ${{ runner.os }}-
-      - uses: actions/setup-node@v2
-        with:
-          node-version: '16'
-          cache: 'npm'
+          node-version: '22'
+          cache: 'yarn'
 
-      - name: Install dependencies
-        run: npm i
+      - name: Install dependencies (yarn, frozen lockfile)
+        run: tools/install-ci-dependencies.sh --frozen-lockfile
+
+      - name: Install @ngrx/signals ${{ matrix.ngrx }} (compatibility matrix)
+        if: matrix.ngrx != 'locked'
+        run: |
+          yarn add --ignore-scripts @ngrx/signals@${{ matrix.ngrx }}
+          node -p "'@ngrx/signals ' + require('@ngrx/signals/package.json').version"
 
       - name: Run Build
-        run: npm run build:all
+        run: yarn build:all
 
       - name: Run unit tests
-        run: npm run test:all
+        run: yarn test:all
+
+  playground:
+    runs-on: ubuntu-latest
+    name: playground builds with the scoped packages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+      - name: Install dependencies (yarn, frozen lockfile)
+        run: tools/install-ci-dependencies.sh --frozen-lockfile
+      - name: Build the playground (imports @akita-to-ngrx-signals/*)
+        run: yarn nx build ng-playground --configuration=development
+
+  witness:
+    # Consumes packed tarballs (not TS path aliases) on matching Angular/NgRx 22 majors.
+    runs-on: ubuntu-latest
+    name: witness app (Angular + NgRx 22, production build)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+      - name: Install dependencies (yarn, frozen lockfile)
+        run: tools/install-ci-dependencies.sh --frozen-lockfile
+      - name: Verify the release preflight with a mock registry
+        run: tools/test-release.sh
+      - name: Build and pack the 4 packages
+        run: |
+          yarn build:all
+          bash witness/scripts/pack.sh
+          tools/check-packed-packages.sh
+      - name: Install the witness app (from the packed tarballs)
+        working-directory: witness
+        run: ../tools/install-ci-dependencies.sh
+      - name: Production build
+        working-directory: witness
+        run: yarn build:prod
+      - name: Check in a browser
+        working-directory: witness
+        run: yarn run check

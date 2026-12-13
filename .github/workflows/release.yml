@@ -1,0 +1,50 @@
+name: 'release (npm)'
+
+# No publish on push or merge. Maintainers manually choose master (stable) or beta.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (no packages are uploaded). Uncheck only to publish to npm.'
+        type: boolean
+        required: true
+        default: true
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/beta'
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: qualify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm provenance
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies (yarn, frozen lockfile)
+        run: tools/install-ci-dependencies.sh --frozen-lockfile
+
+      - name: Build
+        run: yarn build:all
+
+      - name: Check or publish packages
+        env:
+          NODE_AUTH_TOKEN: ${{ !inputs.dry_run && secrets.NPM_TOKEN || '' }}
+          CHANNEL: ${{ github.ref_name == 'master' && 'stable' || 'beta' }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: tools/publish-packages.sh

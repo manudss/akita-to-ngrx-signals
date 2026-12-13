@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { arrayRemove, ID, transaction, withTransaction } from '@datorama/akita';
+import { arrayRemove, ID, transaction, withTransaction } from '@akita-to-ngrx-signals/core';
 import { mapTo, of, timer } from 'rxjs';
 import { ActorsStore } from '../actors/state/actors.store';
 import { GenresStore } from '../genres/state/genres.store';
