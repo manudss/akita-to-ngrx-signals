@@ -27,7 +27,7 @@ Copy `witness/tarballs/` to `vendor/akita/` in your app. In an Angular 22 app, f
 | `@akita-to-ngrx-signals/ng-router-store` | `packages/ng-router-store` |
 | `@akita-to-ngrx-signals/ng-effects` | `packages/ng-effects` |
 
-See [how the SignalStore bridge works](docs/docs/signal-store.mdx) for examples of Store, Query, Signals and custom NgRx features. See [MIGRATION.md](MIGRATION.md) to move an existing Akita app. See [CONTRIBUTING.md](CONTRIBUTING.md) for local build, testing and release instructions. The [Akita guides](docs/docs) describe the Store and Query APIs.
+See [how the SignalStore bridge works](docs/docs/signal-store.mdx) for examples of Store, Query, Signals and custom NgRx features. See [MIGRATION.md](MIGRATION.md) to move an existing Akita app, including alias mode, which keeps `@datorama/akita` imports working for third-party packages. See [CONTRIBUTING.md](CONTRIBUTING.md) for local build, testing and release instructions. The [Akita guides](docs/docs) describe the Store and Query APIs.
 
 ## Credits
 

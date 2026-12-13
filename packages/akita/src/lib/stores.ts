@@ -1,12 +1,14 @@
+import { sharedSingleton } from './globalState';
 import { Query } from './query';
 import { isBrowser } from './root';
 import { Store } from './store';
 
 // @internal
-export const __stores__: { [storeName: string]: Store<any> } = {};
+// Shared by every copy of the package (see globalState.ts)
+export const __stores__: { [storeName: string]: Store<any> } = sharedSingleton('stores', () => ({}));
 
 // @internal
-export const __queries__: { [storeName: string]: Query<any> } = {};
+export const __queries__: { [storeName: string]: Query<any> } = sharedSingleton('queries', () => ({}));
 
 if (isBrowser) {
   (window as any).$$stores = __stores__;

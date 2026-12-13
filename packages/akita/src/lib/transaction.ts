@@ -1,22 +1,27 @@
 import { BehaviorSubject, Observable, of, Subject, tap } from 'rxjs';
 import { logAction } from './actions';
-
-// @internal
-const transactionFinished = new Subject();
-
-// @internal
-const transactionInProcess = new BehaviorSubject(false);
+import { sharedSingleton } from './globalState';
 
 export type TransactionManager = {
   activeTransactions: number;
   batchTransaction: Subject<boolean> | null;
 };
 
+// Shared by every copy of the package (see globalState.ts): a transaction opened by one copy batches the stores of all copies
+const transactionState = sharedSingleton('transaction', () => ({
+  manager: { activeTransactions: 0, batchTransaction: null } as TransactionManager,
+  inProcess: new BehaviorSubject(false),
+  finished: new Subject(),
+}));
+
 // @internal
-export const transactionManager: TransactionManager = {
-  activeTransactions: 0,
-  batchTransaction: null,
-};
+const transactionFinished: Subject<unknown> = transactionState.finished;
+
+// @internal
+const transactionInProcess: BehaviorSubject<boolean> = transactionState.inProcess;
+
+// @internal
+export const transactionManager: TransactionManager = transactionState.manager;
 
 // @internal
 export function startBatch() {

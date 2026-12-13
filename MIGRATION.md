@@ -17,7 +17,13 @@ ng add @akita-to-ngrx-signals/core       # once stable is published
 ng add @akita-to-ngrx-signals/core@beta  # once a beta is published
 ```
 
-The schematic rewrites supported imports and dependency names, configures `experimentalDecorators` and removes common legacy DevTools setup. It selects NgRx 19–22 to match the Angular major, keeps an existing NgRx dependency and warns if the Angular version cannot be inferred. When run from a beta of core, migrated companion packages use the beta tag. Options: `--skip-install`, `--skip-migration`, `--path`. To run the import rewrite alone, use `ng generate @akita-to-ngrx-signals/core:migrate-imports`.
+The schematic rewrites supported imports and dependency names, configures `experimentalDecorators` and removes common legacy DevTools setup. It selects NgRx 19–22 to match the Angular major, keeps an existing NgRx dependency and warns if the Angular version cannot be inferred. When run from a beta of core, migrated companion packages use the beta tag. Options: `--skip-install`, `--skip-migration`, `--path`, `--alias`, `--package-manager`. To run the import rewrite alone, use `ng generate @akita-to-ngrx-signals/core:migrate-imports`.
+
+## Keep `@datorama/akita` imports (alias mode)
+
+If a third-party package (or code you cannot edit) imports `@datorama/akita`, do not rewrite the imports. Install this library under the old names instead. Run `ng add @akita-to-ngrx-signals/core --alias`, or `npx akita-to-ngrx-signals-migrate . --alias [--package-manager npm|yarn|pnpm] [--dry-run]`, which changes only `package.json`. Each `@datorama/akita*` dependency becomes an npm alias, such as `"@datorama/akita": "npm:@akita-to-ngrx-signals/core@^<version>"`. The commands also make nested dependencies use the alias: npm `overrides`, Yarn `resolutions` or pnpm `pnpm.overrides`, depending on the lockfile. The default (rewriting the imports) remains the recommended path: it installs one copy of the library and adds no override.
+
+The two installed copies share the store registry, the config, transactions, the current action and the prod mode. Keep the same version range for both names. Classes are not shared across copies (`instanceof`), and packages that use Akita internals are not covered. See [alias mode in the installation guide](docs/docs/installation.mdx#keep-datoramaakita-imports-alias-mode) for the generated fields, local tarballs and the limits.
 
 ## Check third-party plugins and the test runner
 
