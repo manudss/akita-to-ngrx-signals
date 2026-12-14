@@ -1,7 +1,9 @@
 import { Component, isDevMode } from '@angular/core';
 import { patchState, withMethods } from '@ngrx/signals';
 import { VERSION as ngrxVersion } from '@angular/core';
-import { EntityStore, Query, QueryEntity, Store } from '@akita-to-ngrx-signals/core';
+import { applyTransaction, enableAkitaProdMode, EntityStore, getStoreByName, Query, QueryEntity, Store } from '@akita-to-ngrx-signals/core';
+// A third-party package that imports @datorama/akita, installed as a second copy of the core tarball (alias mode)
+import { createLegacyStore, LEGACY_STORE_NAME, legacyIsDev, LegacyStore } from 'legacy-akita-lib';
 
 interface Check {
   name: string;
@@ -63,6 +65,21 @@ function runChecks(): Check[] {
   check('EntityStore update applied', (qe.getEntity(1) as any)?.title === 'uno');
   es._setState(() => ({ entities: {}, ids: [] }) as any);
   check('EntityStore replace drops non-entity key', !('filter' in (es.getValue() as any)), Object.keys(es.getValue() as any).join(','));
+
+  // 6. Alias mode: two copies of the package (@datorama/akita and @akita-to-ngrx-signals/core) share their globals
+  const legacy = createLegacyStore();
+  check('Alias mode: @datorama/akita is a second copy of the package', LegacyStore !== Store);
+  const registered: unknown = getStoreByName(LEGACY_STORE_NAME);
+  check('Alias mode: the third-party store is in the shared registry', registered === legacy.store);
+  const legacySeen: number[] = [];
+  legacy.query.select((s) => s.count).subscribe((v) => legacySeen.push(v));
+  applyTransaction(() => {
+    legacy.store.update({ count: 1 });
+    legacy.store.update({ count: 2 });
+  });
+  check('Alias mode: a core transaction batches the third-party store', legacySeen.join(',') === '0,2', legacySeen.join(','));
+  enableAkitaProdMode();
+  check('Alias mode: prod mode applies to both copies', legacyIsDev() === false);
   return checks;
 }
 

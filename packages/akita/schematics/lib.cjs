@@ -11,7 +11,7 @@ function resolveMigrationDir() {
   throw new Error('@akita-to-ngrx-signals/core: migration helpers not found');
 }
 const migrationDir = resolveMigrationDir();
-const { rewriteText, rewritePackageJson, loadNames } = require(path.join(migrationDir, 'migrate-akita-imports.cjs'));
+const { rewriteText, rewritePackageJson, aliasPackageJson, detectPackageManager, loadNames } = require(path.join(migrationDir, 'migrate-akita-imports.cjs'));
 const names = loadNames(path.join(migrationDir, 'package-names.json'));
 
 const IGNORED = ['/node_modules/', '/dist/', '/.git/', '/.angular/', '/.nx/', '/coverage/', '/tmp/'];
@@ -79,8 +79,11 @@ function setDependency(tree, name, range) {
   return true;
 }
 
-/** Rewrites every Akita reference under `root`. Returns the files changed and unknown @datorama/akita-* names. */
-function migrateTree(tree, root = '/', distTag = 'latest') {
+/**
+ * Rewrites every Akita reference under `root`. Returns the files changed and unknown @datorama/akita-* names.
+ * With `rewrite: false` (alias mode) only the Akita devtools are removed: imports and dependencies keep their names.
+ */
+function migrateTree(tree, root = '/', distTag = 'latest', { rewrite = true } = {}) {
   const changed = [];
   const unknown = new Set();
   const devtoolsManual = [];
@@ -107,7 +110,7 @@ function migrateTree(tree, root = '/', distTag = 'latest') {
       extra = d.removed;
       if (d.leftover) devtoolsManual.push(norm);
     }
-    const res = norm.endsWith('/package.json') ? rewritePackageJson(text, names, distTag) : rewriteText(text, names);
+    const res = !rewrite ? { text, count: 0 } : norm.endsWith('/package.json') ? rewritePackageJson(text, names, distTag) : rewriteText(text, names);
     for (const m of res.text.matchAll(/@datorama\/akita[\w-]*/g)) {
       if (m[0] !== DEVTOOLS && !names.some((n) => n.from === m[0])) unknown.add(m[0]);
     }
@@ -117,6 +120,49 @@ function migrateTree(tree, root = '/', distTag = 'latest') {
     }
   });
   return { changed, unknown: [...unknown], devtoolsManual };
+}
+
+/** Package manager of the workspace: explicit option, else lockfile, `packageManager` field, angular.json `cli.packageManager`, npm. */
+function packageManagerOf(tree, requested) {
+  const exists = (f) => tree.exists(`/${f}`);
+  let pkg = {};
+  let cli;
+  try {
+    pkg = JSON.parse(tree.read('/package.json').toString('utf8'));
+  } catch {}
+  try {
+    cli = JSON.parse(tree.read('/angular.json').toString('utf8')).cli.packageManager;
+  } catch {}
+  const detected = detectPackageManager(exists, pkg, cli);
+  if (!requested) return detected;
+  // `yarn` with a .yarnrc.yml or a yarn@2+ packageManager field is yarn berry
+  return requested === 'yarn' && detected === 'yarn-berry' ? detected : requested;
+}
+
+/**
+ * Alias mode: every package.json under `root` (node_modules excluded) declaring `@datorama/akita*` gets
+ * npm aliases to the new packages; /package.json also gets the core alias and the overrides of the package manager.
+ */
+function aliasTree(tree, root = '/', { packageManager, coreRange, companionRange }) {
+  const changed = [];
+  const aliased = new Set();
+  const visit = (p) => {
+    const norm = p.replace(/\\/g, '/');
+    if (IGNORED.some((i) => norm.includes(i)) || !norm.endsWith('/package.json')) return;
+    const isRoot = norm === '/package.json';
+    const text = tree.read(p).toString('utf8');
+    const res = aliasPackageJson(text, names, { packageManager, coreRange, companionRange, root: isRoot });
+    res.aliased.forEach((n) => aliased.add(n.from));
+    if (res.count > 0 && res.text !== text) {
+      tree.overwrite(p, res.text);
+      changed.push(norm);
+    }
+  };
+  if (tree.exists('/package.json')) visit('/package.json');
+  tree.getDir(root).visit((p) => {
+    if (p.replace(/\\/g, '/') !== '/package.json') visit(p);
+  });
+  return { changed, aliased: [...aliased] };
 }
 
 /** Akita's @StoreConfig decorator needs experimentalDecorators. Only touches a tsconfig it can parse. */
@@ -139,4 +185,4 @@ function ensureTsconfig(tree, context) {
   }
 }
 
-module.exports = { ensureDependency, setDependency, migrateTree, ensureTsconfig, selfPackage, names };
+module.exports = { ensureDependency, setDependency, migrateTree, aliasTree, packageManagerOf, ensureTsconfig, selfPackage, names };

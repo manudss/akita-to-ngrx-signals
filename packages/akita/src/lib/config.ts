@@ -1,3 +1,5 @@
+import { sharedSingleton } from './globalState';
+
 export interface AkitaConfig {
   /**
    * Whether to allowed the reset() stores functionality
@@ -7,21 +9,24 @@ export interface AkitaConfig {
   producerFn?: (state: any, fn: any) => any;
 }
 
-let CONFIG: AkitaConfig = {
-  resettable: false,
-  ttl: null,
-  producerFn: undefined
-};
+// Shared by every copy of the package (see globalState.ts)
+const holder: { config: AkitaConfig } = sharedSingleton('config', () => ({
+  config: {
+    resettable: false,
+    ttl: null,
+    producerFn: undefined,
+  },
+}));
 
 export function akitaConfig(config: AkitaConfig) {
-  CONFIG = { ...CONFIG, ...config };
+  holder.config = { ...holder.config, ...config };
 }
 
 // @internal
 export function getAkitaConfig() {
-  return CONFIG;
+  return holder.config;
 }
 
 export function getGlobalProducerFn() {
-  return CONFIG.producerFn;
+  return holder.config.producerFn;
 }

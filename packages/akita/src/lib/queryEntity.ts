@@ -44,6 +44,11 @@ export class QueryEntity<S extends EntityState, EntityType = getEntityType<S>, I
     this.__store__ = store;
   }
 
+  /** The store `entityConfig`, for the `@ngrx/signals/entities` updaters and `withEntities()`. */
+  get entityConfig() {
+    return this.store.entityConfig;
+  }
+
   /**
    * Select the entire store's entity collection
    *
