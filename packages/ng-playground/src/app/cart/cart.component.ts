@@ -6,9 +6,10 @@ import { CartItem } from './state/cart.model';
 import { CartService } from './state/cart.service';
 
 @Component({
-  selector: 'app-cart',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './cart.component.html'
+    selector: 'app-cart',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    templateUrl: './cart.component.html',
+    standalone: false
 })
 export class CartComponent implements OnInit {
   items$: Observable<(CartItem & Product)[]>;

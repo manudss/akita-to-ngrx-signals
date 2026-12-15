@@ -11,7 +11,7 @@ npx @angular/cli new e-commerce
 Next, we'll add Akita by using schematics:
 
 ```bash
-ng add @datorama/akita
+ng add @akita-to-ngrx-signals/core
 ```
 
 ## Session Feature
@@ -62,7 +62,7 @@ Let's see each one of the files inside the `state` folder:
 
 ```ts title="session.store.ts"
 import { Injectable } from '@angular/core';
-import { Store, StoreConfig } from '@datorama/akita';
+import { Store, StoreConfig } from '@akita-to-ngrx-signals/core';
 
 export interface SessionState {
   key: string;
@@ -85,7 +85,7 @@ export class SessionStore extends Store<SessionState> {
 
 ```ts title="session.query.ts"
 import { Injectable } from '@angular/core';
-import { Query } from '@datorama/akita';
+import { Query } from '@akita-to-ngrx-signals/core';
 import { SessionStore, SessionState } from './session.store';
 
 @Injectable({ providedIn: 'root' })
@@ -113,7 +113,7 @@ Let's modify our `session.store` file and add the relevant properties:
 
 ```ts title="session.store.ts"
 import { Injectable } from '@angular/core';
-import { Store, StoreConfig } from '@datorama/akita';
+import { Store, StoreConfig } from '@akita-to-ngrx-signals/core';
 
 export interface SessionState {
   name: string | null;
@@ -140,7 +140,7 @@ We recommend placing the logic for underlying queries inside the query class so 
 
 ```ts title="session.query.ts"
 import { Injectable } from '@angular/core';
-import { Query } from '@datorama/akita';
+import { Query } from '@akita-to-ngrx-signals/core';
 import { SessionStore, SessionState } from './session.store';
 
 @Injectable({ providedIn: 'root' })
@@ -227,7 +227,7 @@ Let's see each one of the files inside the state folder:
 ```ts title="products.store.ts"
 import { Injectable } from '@angular/core';
 import { Product } from './product.model';
-import { EntityState, EntityStore, StoreConfig } from '@datorama/akita';
+import { EntityState, EntityStore, StoreConfig } from '@akita-to-ngrx-signals/core';
 
 export interface ProductsState extends EntityState<Product, number> {}
 
@@ -252,7 +252,7 @@ export function createProduct(params: Partial<Product>) {
 
 ```ts title="products.query.ts"
 import { Injectable } from '@angular/core';
-import { QueryEntity } from '@datorama/akita';
+import { QueryEntity } from '@akita-to-ngrx-signals/core';
 import { ProductsStore, ProductsState } from './products.store';
 
 @Injectable({ providedIn: 'root' })
@@ -261,12 +261,12 @@ export class ProductsQuery extends QueryEntity<ProductsState> {
     super(store);
   }
 }
-import { ID } from '@datorama/akita';
+import { ID } from '@akita-to-ngrx-signals/core';
 ```
 
 ```ts title="products.service.ts"
 import { Injectable } from '@angular/core';
-import { ID } from '@datorama/akita';
+import { ID } from '@akita-to-ngrx-signals/core';
 import { HttpClient } from '@angular/common/http';
 import { tap } from 'rxjs';
 import { Product } from './product.model';
@@ -305,7 +305,7 @@ Angular providers don't have to be wide app singletons, for more information rea
 Queries can talk to other queries, join entities from different stores, etc. Let's say we have a `products` store and a `cart` store:
 
 ```ts title="products.store.ts"
-import { EntityState, EntityStore } from '@datorama/akita';
+import { EntityState, EntityStore } from '@akita-to-ngrx-signals/core';
 import { Product } from './products.model';
 
 export interface ProductsState extends EntityState<Product, number> {}
@@ -379,5 +379,3 @@ function joinItems([cartItems, products]: [CartItem[], Product[]]) {
 ```
 
 We’re using the `combineLatest()` observable to get both the list of cart items and the products. Then we are mapping over them, merging a cart item with the corresponding product based on the `productId`.
-
-You can find the complete tutorial [here](https://engineering.datorama.com/building-a-shopping-cart-in-angular-using-akita-c41f6a6f7255).

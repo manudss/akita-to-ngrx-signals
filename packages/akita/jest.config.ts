@@ -1,7 +1,10 @@
+const esModules = ['@ngrx', '@ngrx/signals',''].join('*/|');
+
 /* eslint-disable */
 export default {
   displayName: 'akita',
   preset: '../../jest.preset.js',
+  setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'],
   globals: {
     'ts-jest': {
       tsconfig: '<rootDir>/tsconfig.spec.json',
@@ -10,8 +13,9 @@ export default {
   },
   testEnvironment: 'jsdom',
   transform: {
-    '^.+\\.[tj]s?$': 'ts-jest',
+    '^.+\\.(ts|mjs|js|html)$': 'jest-preset-angular',
   },
+  transformIgnorePatterns: ['node_modules/(?!.*\\.mjs$|@ngrx/signals)'],
 
   moduleFileExtensions: ['ts', 'js'],
   coverageDirectory: '../../coverage/packages/akita',

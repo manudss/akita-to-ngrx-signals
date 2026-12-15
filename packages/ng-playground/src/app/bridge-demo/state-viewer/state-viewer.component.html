@@ -1,0 +1,54 @@
+<div class="card">
+  <div class="card-content">
+    <span class="card-title">👁️ State Viewer — Même source de vérité, deux APIs</span>
+
+    <div class="row">
+      <!-- Akita reads -->
+      <div class="col s12 m6">
+        <h5 class="blue-grey-text">📖 Lecture via Akita Query (Observable)</h5>
+        <table class="striped">
+          <tbody>
+            <tr><td><strong>title</strong></td><td>{{ akitaTitle$ | async }}</td></tr>
+            <tr><td><strong>filterStatus</strong></td><td>{{ akitaFilter$ | async }}</td></tr>
+            <tr><td><strong>lastUpdatedBy</strong></td><td>{{ akitaLastUpdatedBy$ | async }}</td></tr>
+            <tr><td><strong>count</strong></td><td>{{ akitaCount$ | async }}</td></tr>
+          </tbody>
+        </table>
+        <h6>Projets (Akita)</h6>
+        <ul class="collection">
+          <li class="collection-item" *ngFor="let p of akitaProjects$ | async">
+            <span class="badge">{{ p.status }}</span> {{ p.name }}
+          </li>
+          <li class="collection-item grey-text" *ngIf="(akitaCount$ | async) === 0">Aucun projet</li>
+        </ul>
+      </div>
+
+      <!-- Signal store reads -->
+      <div class="col s12 m6">
+        <h5 class="teal-text">⚡ Lecture via Signal Store (signal())</h5>
+        <p class="grey-text text-small"><code>projectsStore.signalStore.entities()</code></p>
+        <table class="striped">
+          <tbody>
+            <tr><td><strong>title</strong></td><td>{{ dashboardSigStore?.title() }}</td></tr>
+            <tr><td><strong>filterStatus</strong></td><td>{{ dashboardSigStore?.filterStatus() }}</td></tr>
+            <tr><td><strong>lastUpdatedBy</strong></td><td>{{ dashboardSigStore?.lastUpdatedBy() || '—' }}</td></tr>
+            <tr><td><strong>count</strong></td><td>{{ projectsSigStore?.entities()?.length }}</td></tr>
+          </tbody>
+        </table>
+        <h6>Projets (Signals)</h6>
+        <ul class="collection">
+          <li class="collection-item" *ngFor="let p of projectsSigStore?.entities()">
+            <span class="badge">{{ p.status }}</span> {{ p.name }}
+          </li>
+          <li class="collection-item grey-text" *ngIf="projectsSigStore?.entities()?.length === 0">Aucun projet</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section center-align">
+      <p class="green-text text-darken-2" style="font-size:1.1em;">
+        ✅ <strong>Single Source of Truth</strong> — <code>withEntities()</code> est la source unique. <code>watchState</code> synchronise automatiquement vers les Observables Akita.
+      </p>
+    </div>
+  </div>
+</div>

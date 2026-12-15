@@ -9,13 +9,13 @@ This library is deprecated. Use [ngneat/effects](https://github.com/ngneat/effec
 Effects can be used to execute side effects (actions, http requests and other operations) upon action events. First, install the package:
 
 ```bash
-npm i @datorama/akita-ng-effects
+yarn add @akita-to-ngrx-signals/ng-effects
 ```
 
 Next, to register effects, simply run `AkitaNgEffects.forRoot()` and register the effect classes:
 
 ```ts title="app.module.ts"
-import { AkitaNgEffectsModule } from '@datorama/akita-ng-effects';
+import { AkitaNgEffectsModule } from '@akita-to-ngrx-signals/ng-effects';
 import { NavigationEffects } from './path/to/effects';
 
 // Only use .forRoot() once in your base module.
@@ -26,7 +26,7 @@ export class AppModule {}
 ```
 
 ```ts title="product.module.ts"
-import { AkitaNgEffectsModule } from '@datorama/akita-ng-effects';
+import { AkitaNgEffectsModule } from '@akita-to-ngrx-signals/ng-effects';
 import { ProductEffects } from './path/to/effects';
 
 // Use .forFeature() on any feature module
@@ -41,7 +41,7 @@ export class FeatureModule {}
 An action always holds a type property and an optional payload.
 
 ```ts title="navigation.actions.ts"
-import { createAction } from '@datorama/akita-ng-effects';
+import { createAction } from '@akita-to-ngrx-signals/ng-effects';
 
 export const loadMainNavigation = createAction('[Navigation] Load Main Navigation');
 
@@ -56,7 +56,7 @@ export const loadMainNavigationSuccess = createAction(
 You can use the actions to act upon any action event:
 
 ```ts title="navigation.effect.ts"
-import { Actions } from '@datorama/akita-ng-effects';
+import { Actions } from '@akita-to-ngrx-signals/ng-effects';
 
 @Injectable()
 export class NavigationEffects {

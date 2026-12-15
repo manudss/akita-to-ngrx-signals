@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { Todo } from '../state/todo.model';
-import { ID } from '@datorama/akita';
+import { ID } from '@akita-to-ngrx-signals/core';
 
 @Component({
-  selector: 'app-todos',
-  template: `
+    selector: 'app-todos',
+    template: `
     <div class="collection with-header">
       <h4 class="collection-header">Todos:</h4>
       <app-todo *ngFor="let todo of todos;"
@@ -14,7 +14,8 @@ import { ID } from '@datorama/akita';
                 [todo]="todo"></app-todo>
     </div>
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class TodosComponent {
   @Input()

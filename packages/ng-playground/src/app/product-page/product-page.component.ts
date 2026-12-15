@@ -7,12 +7,13 @@ import { ProductsService } from '../products/state/products.service';
 
 @UntilDestroy()
 @Component({
-  template: `
+    template: `
     <div *ngIf="product$ | async as product" class="padding">
       <h1>{{ product.title }}</h1>
       <h6>{{ product.description }}</h6>
     </div>
   `,
+    standalone: false
 })
 export class ProductPageComponent implements OnInit, OnDestroy {
   product$ = this.productsQuery.selectEntity(this.productId);

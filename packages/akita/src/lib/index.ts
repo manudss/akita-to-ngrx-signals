@@ -70,4 +70,5 @@ export { toEntitiesObject } from './toEntitiesObject';
 export { trackIdChanges } from './trackIdChanges';
 export { applyTransaction, commit, endBatch, isTransactionInProcess, startBatch, transaction, TransactionManager, transactionManager, withTransaction } from './transaction';
 export * from './types';
+export { typedSignalStore, TypedSignalStore } from './typedSignalStore';
 export { updateEntities, UpdateEntitiesParams } from './updateEntities';

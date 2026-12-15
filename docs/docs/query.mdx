@@ -8,7 +8,7 @@ Queries can talk to other queries, join entities from different stores, etc. To 
 
 
 ```ts title="session.query.ts"
-import { Query } from '@datorama/akita';
+import { Query } from '@akita-to-ngrx-signals/core';
 import { SessionState, SessionStore } from './session.store';
 
 export class SessionQuery extends Query<SessionState> {  
@@ -28,7 +28,7 @@ Select a slice from the store:
 
 ```ts title="session.query.ts"
 
-import { Query } from '@datorama/akita';
+import { Query } from '@akita-to-ngrx-signals/core';
 import { SessionState } from './session.store';
 
 export class SessionQuery extends Query<SessionState> {
@@ -62,7 +62,7 @@ The `getValue()` method returns the _raw_ value of the store.
 
 ```ts title="session.query.ts"
 
-import { Query } from '@datorama/akita';
+import { Query } from '@akita-to-ngrx-signals/core';
 import { SessionState } from './session.store';
 
 export class SessionQuery extends Query<SessionState> {

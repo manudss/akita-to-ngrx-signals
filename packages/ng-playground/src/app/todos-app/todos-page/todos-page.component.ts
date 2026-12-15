@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { EntityStateHistoryPlugin, ID, isUndefined, StateHistoryPlugin } from '@datorama/akita';
+import { EntityStateHistoryPlugin, ID, isUndefined, StateHistoryPlugin } from '@akita-to-ngrx-signals/core';
 import { map, Observable } from 'rxjs';
 import { initialFilters, VISIBILITY_FILTER } from '../filter/filter.model';
 import { Todo } from '../state/todo.model';
@@ -7,9 +7,10 @@ import { TodosQuery } from '../state/todos.query';
 import { TodosService } from '../state/todos.service';
 
 @Component({
-  selector: 'app-todos-page',
-  templateUrl: './todos-page.component.html',
-  styleUrls: ['./todos-page.component.css'],
+    selector: 'app-todos-page',
+    templateUrl: './todos-page.component.html',
+    styleUrls: ['./todos-page.component.css'],
+    standalone: false
 })
 export class TodosPageComponent implements OnInit {
   todos$: Observable<Todo[]>;

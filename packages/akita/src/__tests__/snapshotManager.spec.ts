@@ -97,4 +97,14 @@ describe('Snapshot manager', () => {
       error: null
     });
   });
+  it('restores active and custom keys from a snapshot and deletes keys absent from it', () => {
+    const store = new EntityStore<any>({ active: null, old: 'remove-me' }, { name: 'snapshot-entity-contract' });
+    try {
+      const state = { ids: [8], entities: { 8: { id: 8 } }, active: 8, filter: 'restored' };
+      snapshotManager.setStoresSnapshot({ [store.storeName]: state });
+      expect(store.getValue()).toEqual(state);
+    } finally {
+      store.destroy();
+    }
+  });
 });

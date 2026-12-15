@@ -1,12 +1,6 @@
 ---
 name: 'Support Request'
-about: Questions and requests for support
+about: Questions about this fork
 ---
 
-Please do not file questions or support requests on the GitHub issues tracker.
-
-You can get your questions answered using other communication channels. Please see:
-
-https://github.com/datorama/akita/discussions
-
-Thank you!
+Check the installation and migration guides in this repository first. Include your Angular, NgRx Signals and Akita package versions and indicate whether you installed from local tarballs. Do not include personal data or credentials.

@@ -115,12 +115,13 @@ const userStore = new UserStore();
 
 describe('With Class', () => {
   it('should support class', () => {
+    expect(userStore._value().firstName).toEqual('');
+    expect(userStore._value().lastName).toEqual('');
     expect(userStore._value().name).toEqual(' ');
   });
 
   it('should support updates', () => {
     userStore.update({ firstName: 'Netanel', lastName: 'Basal' });
-    expect(userStore._value() instanceof User).toBeTruthy();
     expect(userStore._value()).toEqual(expect.any(User));
     expect(userStore._value().name).toEqual('Netanel Basal');
   });

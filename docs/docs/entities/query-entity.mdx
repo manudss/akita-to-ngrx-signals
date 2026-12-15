@@ -7,7 +7,7 @@ The Entity Query is similar to the general `Query`, with additional functionalit
 Let's see how we can use it to create a `todos` query:
 
 ```ts title="todos.query.ts"
-import { QueryEntity } from '@datorama/akita';
+import { QueryEntity } from '@akita-to-ngrx-signals/core';
 import { TodosStore, TodosState } from './todos.store';
 
 export class TodosQuery extends QueryEntity<TodosState> {
@@ -165,7 +165,7 @@ const completedCount = query.getCount(({ completed }) => completed);
 Listen for any store action:
 
 ```ts
-import { EntityActions } from '@datorama/akita';
+import { EntityActions } from '@akita-to-ngrx-signals/core';
 
 // Listen for a specific action
 query.selectEntityAction(EntityActions.Set).subscribe(newIds => {})
