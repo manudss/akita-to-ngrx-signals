@@ -37,6 +37,18 @@ describe('DevTools', () => {
     store = new TodosStore();
   });
 
+  it('restores entity, active and custom state from Redux DevTools without logging a new action', () => {
+    store.set([{ id: 7 }]);
+    store.update({ active: 7, metadata: { name: 'current' } });
+    connectMock.send.mockClear();
+    const dispatch = connectMock.subscribe.mock.calls[0][0];
+    dispatch({ type: 'DISPATCH', payload: { type: 'JUMP_TO_STATE' }, state: JSON.stringify({
+      [store.storeName]: { entities: { 2: { id: 2 } }, ids: [2], active: 2, metadata: { name: 'restored' } },
+    }) });
+    expect(store.getValue()).toEqual({ entities: { 2: { id: 2 } }, ids: [2], active: 2, metadata: { name: 'restored' } });
+    expect(connectMock.send).not.toHaveBeenCalled();
+  });
+
   it(`should log action: Store initialized`, () => {
     expect(connectMock.send.mock.calls.length).toBe(1);
     expect(connectMock.send.mock.calls[0][0]['type']).toBe(buildActionTypeString(store, `@@INIT`));

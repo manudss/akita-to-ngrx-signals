@@ -1,6 +1,7 @@
 import { BehaviorSubject, combineLatest, distinctUntilChanged, map, Observable, skip, Subject, Subscription } from 'rxjs';
 import { logAction } from '../../actions';
 import { coerceArray } from '../../coerceArray';
+import { sharedSingleton } from '../../globalState';
 import { isFunction } from '../../isFunction';
 import { isUndefined } from '../../isUndefined';
 import { Query } from '../../query';
@@ -17,9 +18,15 @@ export type DirtyCheckParams<StoreState = any> = {
   watchProperty?: keyof StoreState | (keyof StoreState)[];
 };
 
-export const dirtyCheckDefaultParams = {
+// Shared by every copy of the package (see globalState.ts), so that changing the default comparator applies to all
+export const dirtyCheckDefaultParams: { comparator: DirtyCheckComparator<any> } = sharedSingleton('dirtyCheckDefaultParams', () => ({
   comparator: (head, current) => JSON.stringify(head) !== JSON.stringify(current),
-};
+}));
+
+/** `instanceof QueryEntity` that also recognizes a QueryEntity of another copy of the package (alias mode). */
+function isQueryEntity(query: any): boolean {
+  return query instanceof QueryEntity || (!!query && isFunction(query.selectAll) && isFunction(query.getEntity) && isFunction(query.hasEntity) && isFunction(query.getAll));
+}
 
 export function getNestedPath(nestedObj, path: string) {
   const pathAsArray: string[] = path.split('.');
@@ -45,7 +52,7 @@ export class DirtyCheckPlugin<State extends EntityState = any> extends AkitaPlug
     this.params = { ...dirtyCheckDefaultParams, ...params };
     if (this.params.watchProperty) {
       const watchProp = coerceArray(this.params.watchProperty) as any[];
-      if (query instanceof QueryEntity && watchProp.includes('entities') && !watchProp.includes('ids')) {
+      if (isQueryEntity(query) && watchProp.includes('entities') && !watchProp.includes('ids')) {
         watchProp.push('ids');
       }
       this.params.watchProperty = watchProp;

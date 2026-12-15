@@ -104,6 +104,6 @@ export function arrayFind<T>(idsOrPredicate: ID[] | ID | ItemPredicate<T>, idKey
 
         return value[0];
       })
-    );
+    ) as any;
   };
 }

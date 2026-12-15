@@ -7,7 +7,7 @@ The `DirtyCheckPlugin` is useful for cases when you want an indication whether t
 To activate the plugin you need to create a new instance of `DirtyCheckPlugin`, providing it with the `Query`:
 
 ```ts title="widgets.component.ts"
-import { DirtyCheckPlugin } from '@datorama/akita';
+import { DirtyCheckPlugin } from '@akita-to-ngrx-signals/core';
 
 export class WidgetsComponent {
   widgets$ = this.widgetsQuery.selectAll();
@@ -84,7 +84,7 @@ In addition to the general dirty check functionality, Akita also provides a powe
 A good example is when you have a table or a list of entities that the users can modify, and you want to give them a way to revert it per entity. Here is how you can do it:
 
 ```ts title="widgets.component.ts"
-import { EntityDirtyCheckPlugin } from '@datorama/akita';
+import { EntityDirtyCheckPlugin } from '@akita-to-ngrx-signals/core';
 
 export class WidgetsComponent {
   widgets$ = this.widgetsQuery.selectAll();

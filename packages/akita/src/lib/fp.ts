@@ -6,11 +6,11 @@ import { QueryEntity } from './queryEntity';
 import { QueryConfigOptions } from './queryConfig';
 import { EntityState } from './types';
 
-export function createStore<State>(initialState: Partial<State>, options: Partial<StoreConfigOptions>) {
+export function createStore<State extends object>(initialState: Partial<State>, options: Partial<StoreConfigOptions>) {
   return new Store<State>(initialState, options);
 }
 
-export function createQuery<State>(store: Store<State>) {
+export function createQuery<State extends object>(store: Store<State>) {
   return new Query<State>(store);
 }
 

@@ -40,3 +40,11 @@ report*.json
 .DS_Store
 Thumbs.db
 .angular
+.nx/cache
+.nx/workspace-datatest-output.txt
+.nx/
+dist/
+tmp/
+
+# Angular CLI scaffold IDE files
+/witness/.vscode/

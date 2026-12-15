@@ -1,3 +1,4 @@
+import { computed, Signal } from '@angular/core';
 import { distinctUntilChanged, map, Observable } from 'rxjs';
 import { compareKeys } from './compareKeys';
 import { isDev } from './env';
@@ -8,7 +9,7 @@ import { Store } from './store';
 import { __queries__ } from './stores';
 import { ReturnTypes } from './types';
 
-export class Query<S> {
+export class Query<S extends object> {
   // @internal
   __store__: Store<S>;
 
@@ -18,6 +19,21 @@ export class Query<S> {
       // @internal
       __queries__[store.storeName] = this;
     }
+  }
+
+  /** The underlying ngrx signal store, usable directly. */
+  get signalStore() {
+    return this.store.signalStore;
+  }
+
+  /**
+   * Signal version of select(): a computed signal over the store state.
+   * this.query.selectSignal(state => state.name)
+   */
+  selectSignal(): Signal<S>;
+  selectSignal<R>(project: (state: S) => R): Signal<R>;
+  selectSignal<R>(project?: (state: S) => R): Signal<S | R> {
+    return computed(() => (project ? project(this.store._value()) : this.store._value()));
   }
 
   /**

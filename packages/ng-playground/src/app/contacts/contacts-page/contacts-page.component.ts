@@ -1,7 +1,7 @@
 import { Component, Inject, OnInit } from '@angular/core';
 import { UntypedFormControl } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { PaginatorPlugin } from '@datorama/akita';
+import { PaginatorPlugin } from '@akita-to-ngrx-signals/core';
 import { combineLatest, startWith, switchMap, tap } from 'rxjs';
 import { CONTACTS_PAGINATOR } from '../state/contacts.pagination';
 import { ContactsQuery } from '../state/contacts.query';
@@ -9,9 +9,10 @@ import { ContactsService } from '../state/contacts.service';
 import { ContactState } from '../state/contacts.store';
 
 @Component({
-  selector: 'app-contacts-page',
-  templateUrl: './contacts-page.component.html',
-  styleUrls: ['./contacts-page.component.css'],
+    selector: 'app-contacts-page',
+    templateUrl: './contacts-page.component.html',
+    styleUrls: ['./contacts-page.component.css'],
+    standalone: false
 })
 export class ContactsPageComponent implements OnInit {
   pagination$;

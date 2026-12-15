@@ -1,13 +1,14 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Observable } from 'rxjs';
-import { DirtyCheckPlugin, EntityDirtyCheckPlugin, ID } from '@datorama/akita';
+import { DirtyCheckPlugin, EntityDirtyCheckPlugin, ID } from '@akita-to-ngrx-signals/core';
 import { resetId, Widget } from './state/widget.model';
 import { WidgetsService } from './state/widgets.service';
 import { WidgetsQuery } from './state/widgets.query';
 
 @Component({
-  selector: 'app-widgets',
-  templateUrl: './widgets.component.html'
+    selector: 'app-widgets',
+    templateUrl: './widgets.component.html',
+    standalone: false
 })
 export class WidgetsComponent implements OnInit, OnDestroy {
   collection: DirtyCheckPlugin;
@@ -27,7 +28,7 @@ export class WidgetsComponent implements OnInit, OnDestroy {
     }
     this.dashoboardName$ = this.widgetsQuery.select(state => state.name);
     this.widgets$ = this.widgetsQuery.selectAll();
-    this.activeWidgets$ = this.widgetsQuery.selectActive();
+    this.activeWidgets$ = this.widgetsQuery.selectActive() as Observable<Widget[]>;
     this.collection = new DirtyCheckPlugin(this.widgetsQuery, {
       watchProperty: 'entities'
     }).setHead();

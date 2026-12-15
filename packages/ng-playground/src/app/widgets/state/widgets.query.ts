@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { QueryEntity } from '@datorama/akita';
+import { QueryEntity } from '@akita-to-ngrx-signals/core';
 import { WidgetsState, WidgetsStore } from './widgets.store';
 
 @Injectable({ providedIn: 'root' })

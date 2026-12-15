@@ -1,7 +1,3 @@
-# ng-entity-service
+# @akita-to-ngrx-signals/ng-entity-service
 
-This library was generated with [Nx](https://nx.dev).
-
-## Running unit tests
-
-Run `nx test ng-entity-service` to execute the unit tests.
+Angular HTTP integration for Akita entity stores. Install it alongside `@akita-to-ngrx-signals/core` from the same release channel. See the [fork's installation guide](https://github.com/manudss/akita-to-ngrx-signals#readme).

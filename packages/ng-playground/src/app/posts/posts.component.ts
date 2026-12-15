@@ -1,13 +1,14 @@
 import { Component, OnInit } from '@angular/core';
-import { filterMethod, NgEntityServiceLoader, NgEntityServiceNotifier, ofType } from '@datorama/akita-ng-entity-service';
+import { filterMethod, NgEntityServiceLoader, NgEntityServiceNotifier, ofType } from '@akita-to-ngrx-signals/ng-entity-service';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { memo } from 'helpful-decorators';
 import { PostsQuery, PostsService } from './state';
 
 @UntilDestroy()
 @Component({
-  templateUrl: './posts.component.html',
-  styleUrls: ['./posts.css'],
+    templateUrl: './posts.component.html',
+    styleUrls: ['./posts.css'],
+    standalone: false
 })
 export class PostsComponent implements OnInit {
   posts$ = this.postsQuery.selectAll();

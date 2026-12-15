@@ -5,13 +5,14 @@ module.exports = {
   globals: {
     'ts-jest': {
       tsconfig: '<rootDir>/tsconfig.spec.json',
+      isolatedModules: true,
       stringifyContentPathRegex: '\\.(html|svg)$',
     },
   },
   coverageDirectory: '../../coverage/packages/ng-entity-service',
   transform: {
     '^.+\\.(ts|mjs|js|html)$': 'jest-preset-angular',
-  },
+      },
   transformIgnorePatterns: ['node_modules/(?!.*\\.mjs$)'],
   snapshotSerializers: [
     'jest-preset-angular/build/serializers/no-ng-attributes',

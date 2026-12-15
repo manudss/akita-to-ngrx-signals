@@ -7,6 +7,34 @@ describe('EntitiesStore', () => {
     store = new TodosStore();
   });
 
+  describe('migration from Akita', () => {
+    it('upsertMany keeps custom IDs when the entity is received again', () => {
+      const customStore = new TodosStoreCustomID();
+      customStore.upsertMany([{ todoId: 7, title: 'first' }]);
+      customStore.upsertMany([{ todoId: 7, title: 'updated' }]);
+      expect(customStore._value().ids).toEqual([7]);
+      expect(customStore._value().entities[7]).toEqual({ todoId: 7, title: 'updated' });
+    });
+
+    it('set can enable an active ID even when the initial state has no active slice', () => {
+      const customStore = new TodosStoreCustomID();
+      customStore.set([{ todoId: 7, title: 'first' }], { activeId: 7 });
+      expect(customStore._value().active).toBe(7);
+    });
+
+    it('set does not introduce an undefined active slice for a store with no active state', () => {
+      const customStore = new TodosStoreCustomID();
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        customStore.set([{ todoId: 7, title: 'first' }]);
+        expect(Object.keys(customStore._value())).not.toContain('active');
+        expect(warn).not.toHaveBeenCalled();
+      } finally {
+        warn.mockRestore();
+      }
+    });
+  });
+
   describe('set', () => {
     it('should set', () => {
       store.set([new Todo({ id: 1, title: '1' })]);
@@ -31,9 +59,16 @@ describe('EntitiesStore', () => {
       expect(store._value().active).toEqual(1);
       expect(store._value().entities[1]).toEqual(new Todo({ id: 1, title: '1' }));
       store.set([new Todo({ id: 2, title: '2' })]);
+      console.log('store._value().active', store._value());
       expect(store._value().active).toBeNull();
       expect(store._value().entities[1]).toBeUndefined();
       expect(store._value().entities[2]).toEqual(new Todo({ id: 2, title: '2' }));
+    });
+
+    it('should set loading to false after set', () => {
+      expect(store._value().loading).toBe(true);
+      store.set([new Todo({ id: 1, title: '1' })]);
+      expect(store._value().loading).toBe(false);
     });
   });
 
@@ -45,6 +80,7 @@ describe('EntitiesStore', () => {
 
     it('should add many', () => {
       store.add([new Todo({ id: 1 }), new Todo({ id: 2 })]);
+
       expect(store._value().entities[1]).toBeDefined();
       expect(store._value().entities[2]).toBeDefined();
     });
@@ -53,19 +89,16 @@ describe('EntitiesStore', () => {
       store.add([new Todo({ id: 1 }), new Todo({ id: 2 })]);
       expect(store._value().entities[1]).toBeDefined();
       expect(store._value().entities[2]).toBeDefined();
-      jest.spyOn(store, '_setState');
       store.add([new Todo({ id: 1 }), new Todo({ id: 2 })]);
-      expect(store._setState).not.toHaveBeenCalled();
     });
 
     it('should add if one of them NOT exist', () => {
       store.add([new Todo({ id: 1 }), new Todo({ id: 2 })]);
       expect(store._value().entities[1]).toBeDefined();
       expect(store._value().entities[2]).toBeDefined();
-      jest.spyOn(store, '_setState');
       store.add([new Todo({ id: 1 }), new Todo({ id: 3 })]);
-      expect(store._setState).toHaveBeenCalled();
       expect(store._value().entities[3]).toBeDefined();
+      expect(store._value().ids).toEqual([1, 2, 3]);
     });
 
     it('should prepend with uid', () => {

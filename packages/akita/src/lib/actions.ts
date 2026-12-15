@@ -1,36 +1,42 @@
+import { sharedSingleton } from './globalState';
 import { IDS } from './types';
 
 export interface StoreSnapshotAction {
   type: string | null;
   entityIds: IDS[] | null;
   skip: boolean;
-  payload: any
+  payload: any;
 }
 
-export const currentAction: StoreSnapshotAction = {
-  type: null,
-  entityIds: null,
-  skip: false,
-  payload: null
-};
+// Shared by every copy of the package (see globalState.ts)
+const actionState: { currentAction: StoreSnapshotAction; customActionActive: boolean } = sharedSingleton('actions', () => ({
+  currentAction: {
+    type: null,
+    entityIds: null,
+    skip: false,
+    payload: null,
+  },
+  customActionActive: false,
+}));
 
-let customActionActive = false;
+// mutated in place, never reassigned
+export const currentAction: StoreSnapshotAction = actionState.currentAction;
 
 export function resetCustomAction() {
-  customActionActive = false;
+  actionState.customActionActive = false;
 }
 
 // public API for custom actions. Custom action always wins
 export function logAction(type: string, entityIds?, payload?: any) {
   setAction(type, entityIds, payload);
-  customActionActive = true;
+  actionState.customActionActive = true;
 }
 
 export function setAction(type: string, entityIds?, payload?: any) {
-  if (customActionActive === false) {
+  if (actionState.customActionActive === false) {
     currentAction.type = type;
     currentAction.entityIds = entityIds;
-    currentAction.payload = payload
+    currentAction.payload = payload;
   }
 }
 

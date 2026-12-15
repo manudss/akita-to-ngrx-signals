@@ -4,7 +4,7 @@
 
 # Getting Started
 
-- Make sure you have [yarn](https://yarnpkg.com/) installed.
+- This repo uses **yarn 1 (classic)** only. Install [yarn](https://yarnpkg.com/). Do not use `npm install`: there is no package-lock.json, `yarn.lock` is the only lockfile (CI runs `yarn install --frozen-lockfile`).
 - Akita is a monorepo built using [Nx workspace](https://nx.dev/).
   - Optionally you can install [@nrwl/cli](https://yarnpkg.com/package/@nrwl/cli) (`yarn global add @nrwl/cli`), otherwise you can just run the NPM scripts provided, see [package.json](package.json).
 
@@ -118,3 +118,41 @@ fix(release): need to depend on latest rxjs and zone.js
 
 The version in our package.json gets copied to the one we publish, and users need the latest of these.
 ```
+
+# Package names
+
+Packages are published under the npm scope `@akita-to-ngrx-signals` (names live in `tools/migration/package-names.json`). The old `akita-to-ngrx-signals` and `akita-to-ngrx-signals-*` names are no longer used.
+
+| Akita package | npm package here | Folder |
+| --- | --- | --- |
+| `@datorama/akita` | `@akita-to-ngrx-signals/core` | `packages/akita` |
+| `@datorama/akita-ng-entity-service` | `@akita-to-ngrx-signals/ng-entity-service` | `packages/ng-entity-service` |
+| `@datorama/akita-ng-router-store` | `@akita-to-ngrx-signals/ng-router-store` | `packages/ng-router-store` |
+| `@datorama/akita-ng-effects` | `@akita-to-ngrx-signals/ng-effects` | `packages/ng-effects` |
+
+# Publishing to npm (maintainers)
+
+The workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) builds and checks the four scoped packages. It never uploads on push or merge. GitHub requires this workflow filename on the default branch before **Run workflow** is available.
+
+| Branch | npm dist-tag | Allowed version |
+| --- | --- | --- |
+| `master` | `latest` (stable) | `x.y.z` (no prerelease) |
+| `beta` | `beta` | `x.y.z-beta.n` |
+
+## First beta
+
+1. On npmjs.com, sign in to an account that can publish under `@akita-to-ngrx-signals` and enable 2FA. In your account menu, open **Access Tokens > Generate New Token**. In **Packages and scopes**, choose **Read and write (stage only)** and **Only select packages and scopes**; select `@akita-to-ngrx-signals`. Leave **Bypass two-factor authentication** unchecked and **Organizations** on **No access**. Choose a short expiration.
+2. Paste it directly into **Settings > Secrets and variables > Actions > New repository secret** in GitHub, as `NPM_TOKEN`. Never paste it into chat or commit it. It is not needed for a dry run.
+3. In GitHub **Actions > release (npm) > Run workflow**, choose `beta` and leave **Dry run** checked. Review the CI, versions, peer ranges and `beta` tag. Run again without **Dry run** only when you intend to stage. Staging an unpublished package creates a public `0.0.0-stage` placeholder even though the beta contents are not visible until approved.
+4. On npmjs.com, open **Staged Packages** in your account settings and approve `@akita-to-ngrx-signals/core` with 2FA. Check that `core@beta` is available, then approve the three plugins (as a batch if desired). Verify all four resolve with `@beta` before sharing installation commands. There is no atomic multi-package publication. If an upload stops partway, check **Staged Packages** before retrying; a pending version already occupies that version number.
+
+Versions come from `packages/*/package.json`. The beta line starts at `9.0.0-beta.1` for core, entity service and router store, and `2.0.0-beta.1` for effects. Keep the plugins' core peer ranges compatible with the beta core.
+
+## Stable releases
+
+1. Review and merge the release PR into `master`. This runs CI only; it does not stage or publish to npm. The first stable versions are `9.0.0` for core, entity service and router store, and `2.0.0` for effects. The companion packages require `core@^9.0.0`.
+2. In GitHub **Actions > release (npm) > Run workflow**, choose `master` and keep **Dry run** checked. The workflow runs the compatibility checks before checking package versions and packing them. It needs no npm write token for the dry run.
+3. Only after release approval, dispatch again on that same `master` commit with **Dry run** unchecked. This requires a valid, unexpired stage-only `NPM_TOKEN` for the scope. It stages each package with `latest` but does not make those versions publicly installable yet. `beta` uses the same staging path with the `beta` tag.
+4. A maintainer with npm publish permission approves core in **Staged Packages** using 2FA, then approves the three companions. Verify every `latest` version and a fresh install; verify `beta` still points to the preview. npm has no atomic four-package publication, so approve core first and check both pending and published versions before retrying any failure.
+
+Optionally configure [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) for each package and restrict the trust to `npm stage publish`. The workflow currently expects `NPM_TOKEN`; update it in a separate change before switching authentication.

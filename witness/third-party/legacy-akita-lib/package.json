@@ -1,0 +1,14 @@
+{
+  "name": "legacy-akita-lib",
+  "version": "1.0.0",
+  "description": "Fake third-party package written for the original Akita: it imports @datorama/akita (alias mode check).",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "module": "index.js",
+  "types": "index.d.ts",
+  "sideEffects": false,
+  "dependencies": {
+    "@datorama/akita": "^7.0.0"
+  }
+}

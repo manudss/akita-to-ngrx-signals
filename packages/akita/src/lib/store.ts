@@ -1,4 +1,5 @@
-import { BehaviorSubject, distinctUntilChanged, map, Observable } from 'rxjs';
+import { BehaviorSubject, distinctUntilChanged, Observable, Subject, Subscription } from 'rxjs';
+import { computed, DestroyRef, inject, Injector, Signal, signal } from '@angular/core';
 import { currentAction, resetCustomAction, setAction, StoreSnapshotAction } from './actions';
 import { getAkitaConfig, getGlobalProducerFn } from './config';
 import { deepFreeze } from './deepFreeze';
@@ -13,11 +14,15 @@ import { configKey, StoreConfigOptions, UpdatableStoreConfigOptions } from './st
 import { __stores__ } from './stores';
 import { commit, isTransactionInProcess } from './transaction';
 import { StoreCache, UpdateStateCallback } from './types';
+import { getState, signalStore, watchState, withHooks, withState } from '@ngrx/signals';
+import { replaceState } from './stateSource';
 
 interface StoreSnapshot<S> {
   state: S;
   action?: StoreSnapshotAction;
 }
+
+export type SignalStoreInstance = any;
 
 /**
  *
@@ -44,11 +49,33 @@ interface StoreSnapshot<S> {
  *   }
  * }
  */
-export class Store<S = any> {
-  private store: BehaviorSubject<Readonly<StoreSnapshot<S>>>;
-  private storeValue: S;
+export class Store<S extends object = any> {
+  /**
+   * The underlying NgRx SignalStore (typed `any`, so members added through `signalFeatures` are reachable).
+   * `typedSignalStore(store)` returns it typed with the state signals.
+   */
+  get signalStore(): SignalStoreInstance {
+    return this._signalStore;
+  }
+  /** Notification stream only: the state itself always lives in the signal store. */
+  private changes$ = new Subject<StoreSnapshotAction | undefined>();
+  private watcher?: { destroy(): void };
+  private stopWatching?: () => void;
   private inTransaction = false;
+  private batchDepth = 0;
+  private pendingChange = false;
+  private withAction = true;
+  /** Bumped on every write to the signal store (Akita or direct), so `_value()` is memoized between writes. */
+  private stateVersion = signal(0);
+  private valueSignal?: Signal<S>;
+
+  /** @internal whether the next notification carries the current Akita action */
+  protected _setStateFlag(withAction: boolean) {
+    this.withAction = withAction;
+  }
   private _initialState: S;
+  protected _signalStore: SignalStoreInstance; // internal
+
   protected cache: StoreCache = {
     active: new BehaviorSubject<boolean>(false),
     ttl: null,
@@ -107,8 +134,8 @@ export class Store<S = any> {
    * @example middleware
    *
    */
-  getValue() {
-    return this.storeValue;
+  getValue(): S {
+    return this._value();
   }
 
   /**
@@ -128,15 +155,46 @@ export class Store<S = any> {
 
   // @internal
   _select<R>(project: (store: S) => R): Observable<R> {
-    return this.store.asObservable().pipe(
-      map((snapshot) => project(snapshot.state)),
-      distinctUntilChanged()
-    );
+    return new Observable<R>((subscriber) => {
+      subscriber.next(project(this._value()));
+      const sub: Subscription = this.changes$.subscribe({
+        next: () => subscriber.next(project(this._value())),
+        complete: () => subscriber.complete(),
+      });
+      return sub;
+    }).pipe(distinctUntilChanged());
   }
 
-  // @internal
+  /**
+   * The Akita state. As in Akita, the same reference is returned until the next write. Reading it in a
+   * signal computed or effect tracks the signal store, including keys added later.
+   * @internal
+   */
   _value(): S {
-    return this.storeValue;
+    if (!this.watcher) {
+      // No write notification anymore (destroyed): do not cache.
+      return this._readState();
+    }
+    if (!this.valueSignal) {
+      this.valueSignal = computed(() => {
+        this.stateVersion();
+        return this._readState();
+      });
+    }
+    return this.valueSignal();
+  }
+
+  /**
+   * Builds the Akita state from the signal store (not memoized).
+   * @internal
+   */
+  protected _readState(): S {
+    const sigState = getState(this._signalStore) as any;
+    // Unwrap class instances stored under __classInstance__ key
+    if (sigState && '__classInstance__' in sigState) {
+      return sigState.__classInstance__ as S;
+    }
+    return sigState as S;
   }
 
   // @internal
@@ -175,33 +233,34 @@ export class Store<S = any> {
 
   // @internal
   _setState(newState: ((state: Readonly<S>) => S) | S, _dispatchAction = true) {
+    let stateToUpdate: S;
     if (isFunction(newState)) {
       const _newState = newState(this._value());
-      this.storeValue = __DEV__ ? this.deepFreeze(_newState) : _newState;
+      stateToUpdate = this._freezeInDev(_newState);
     } else {
-      this.storeValue = newState;
+      // The internal direct-object form deliberately bypasses Akita freezing, as in Akita.
+      stateToUpdate = newState;
     }
 
-    if (!this.store) {
-      this.store = new BehaviorSubject({ state: this.storeValue });
+    const stateForSignal = isPlainObject(stateToUpdate) ? stateToUpdate : { __classInstance__: stateToUpdate };
+    this._setStateFlag(_dispatchAction);
+    this._batch(() => replaceState(this._signalStore, stateForSignal));
+  }
 
-      if (isDev()) {
-        this.store.subscribe(({ action }) => {
-          if (action) {
-            dispatchUpdate(this.storeName, action);
-          }
-        });
+  /**
+   * Groups several signal store writes into one Akita change notification.
+   * @internal
+   */
+  protected _batch(mutate: () => void) {
+    this.batchDepth++;
+    try {
+      mutate();
+    } finally {
+      this.batchDepth--;
+      if (this.batchDepth === 0 && this.pendingChange) {
+        this.flushChange();
       }
-
-      return;
     }
-
-    if (isTransactionInProcess()) {
-      this.handleTransaction();
-      return;
-    }
-
-    this.dispatch(this.storeValue, _dispatchAction);
   }
 
   /**
@@ -223,7 +282,7 @@ export class Store<S = any> {
 
   /**
    *
-   * Update the store's value
+   * Update the store's value. In dev mode, nested objects shared with the stored state can be frozen.
    *
    * @example
    *
@@ -252,7 +311,15 @@ export class Store<S = any> {
 
     const withHook = this.akitaPreUpdate(currentState, { ...currentState, ...newState } as S);
     const resolved = isPlainObject(currentState) ? withHook : new (currentState as any).constructor(withHook);
-    this._setState(resolved);
+    this._commitUpdate(resolved);
+  }
+
+  /**
+   * Akita writes the result of `update()` as is (object form of `_setState`): the caller's objects are not frozen.
+   * @internal
+   */
+  protected _commitUpdate(state: S) {
+    this._setState(state);
   }
 
   updateStoreConfig(newOptions: UpdatableStoreConfigOptions) {
@@ -260,6 +327,7 @@ export class Store<S = any> {
   }
 
   // @internal
+
   akitaPreUpdate(_: Readonly<S>, nextState: Readonly<S>): S {
     return nextState;
   }
@@ -280,13 +348,15 @@ export class Store<S = any> {
       dispatchDeleted(this.storeName);
       this.setHasCache(false);
       this.cache.active.complete();
-      this.store.complete();
+      this.stopWatching?.();
     }
   }
 
   private onInit(initialState: S) {
+    initialState = this._freezeInDev(initialState);
     __stores__[this.storeName] = this;
-    this._setState(() => initialState);
+    this._setupWatchState(initialState);
+
     dispatchAdded(this.storeName);
     if (this.isResettable()) {
       this._initialState = initialState;
@@ -294,21 +364,144 @@ export class Store<S = any> {
     isDev() && assertStoreHasName(this.storeName, this.constructor.name);
   }
 
-  private dispatch(state: S, _dispatchAction = true) {
-    let action: StoreSnapshotAction | undefined = undefined;
+  /**
+   * Akita contract: in dev mode the state is frozen by the store's deepFreeze function (the default one,
+   * or the `deepFreezeFn` of the store config, which replaces it, an identity function turns it off).
+   * @ngrx/signals only freezes plain objects (and since 19.1 not even after a patch), so class
+   * instances are frozen here, not by ngrx.
+   * @internal
+   */
+  protected _freezeInDev<T>(state: T): T {
+    if (!__DEV__ || state === null || typeof state !== 'object') {
+      return state;
+    }
+    return this.deepFreeze(state);
+  }
 
-    if (_dispatchAction) {
+  private createSignalStores(initialState: S, registerWatcher: (store: object) => void) {
+    const signalInitialState = this._filterInitialStateForSignalStore(initialState);
+    const storeArgs: unknown[] = [
+      { providedIn: null, protectedState: false },
+      withState<any>(signalInitialState),
+      // First onInit hook: the Akita watcher is registered before any watcher of the signalFeatures, so it
+      // runs first and its corrections (e.g. active reset) are made before other watchers see the state.
+      withHooks({ onInit: (store) => registerWatcher(store) }),
+      ...this.withAdditionalSignalStoreConfig(),
+      ...(this.config.signalFeatures || (this.options as any)?.signalFeatures || []),
+    ];
+    const newStore = (signalStore as Function).apply(null, storeArgs);
+    this._signalStore = new newStore();
+  }
+
+  /**
+   * Creates the signal store. Every write to it (ours or a direct patchState on `signalStore`) reaches
+   * the watcher, which turns it into one Akita change notification.
+   */
+  private _setupWatchState(initialState: S) {
+    let injector: Injector;
+    let destroyRef: DestroyRef | undefined;
+    let ownedInjector: ReturnType<typeof Injector.create> | undefined;
+    try {
+      injector = inject(Injector);
+      destroyRef = inject(DestroyRef);
+    } catch (error) {
+      // Angular NG0203 is the only expected error for plain TypeScript construction.
+      if (error?.code !== -203) throw error;
+    }
+    if (!destroyRef) {
+      ownedInjector = Injector.create({ providers: [] });
+      injector = ownedInjector;
+    }
+
+    let ready = false;
+    const registerWatcher = (store: object) =>
+      (this.watcher = watchState(
+        store as any,
+        () => {
+          this.stateVersion.update((version) => version + 1);
+          // Ignore setup notifications. New Akita subscriptions already read the current state.
+          if (!ready) return;
+          this.pendingChange = true;
+          if (this.batchDepth === 0) {
+            // Not inside an Akita operation: a direct write on `signalStore` (patchState, NgRx updaters...).
+            this._onDirectWrite();
+          } else {
+            this._onAkitaWrite();
+          }
+        },
+        { injector }
+      ));
+    this.createSignalStores(initialState, registerWatcher);
+    ready = true;
+    const stop = () => {
+      this.stopWatching = undefined;
+      this.watcher?.destroy();
+      this.watcher = undefined;
+      this.changes$.complete();
+    };
+    const unregister = destroyRef?.onDestroy(stop);
+    this.stopWatching = () => {
+      unregister?.();
+      stop();
+      // This injector is owned by the bridge, never the caller's injector.
+      (ownedInjector as { destroy?: () => void })?.destroy?.();
+    };
+  }
+
+  /**
+   * A write that does not come from an Akita operation. Subclasses can add Akita side effects.
+   * @internal
+   */
+  protected _onDirectWrite() {
+    this.flushChange();
+  }
+
+  /**
+   * A write made by an Akita operation (inside `_batch`).
+   * @internal
+   */
+  protected _onAkitaWrite() {}
+
+  /** @internal */
+  protected flushChange() {
+    if (isTransactionInProcess()) {
+      this.handleTransaction();
+      return;
+    }
+    this.emitChange();
+  }
+
+  private emitChange() {
+    this.pendingChange = false;
+    let action: StoreSnapshotAction | undefined = undefined;
+    if (this.withAction) {
       action = currentAction;
       resetCustomAction();
     }
+    this.withAction = true;
+    if (isDev() && action) {
+      dispatchUpdate(this.storeName, action);
+    }
+    this.changes$.next(action);
+  }
 
-    this.store.next({ state, action });
+  /**
+   * Hook for subclasses (e.g. EntityStore) to strip keys from initialState
+   * that are managed by withEntities() instead of withState().
+   * For class instances, wraps in { __classInstance__ } to preserve prototype.
+   */
+  protected _filterInitialStateForSignalStore(initialState: S): any {
+    if (isPlainObject(initialState)) {
+      return initialState;
+    }
+    // Class instance: wrap so withState doesn't spread and lose the prototype
+    return { __classInstance__: initialState };
   }
 
   private watchTransaction() {
     commit().subscribe(() => {
       this.inTransaction = false;
-      this.dispatch(this._value());
+      this.emitChange();
     });
   }
 
@@ -328,5 +521,9 @@ export class Store<S = any> {
 
   private getCacheTTL() {
     return (this.cacheConfig && this.cacheConfig.ttl) || getAkitaConfig().ttl;
+  }
+
+  protected withAdditionalSignalStoreConfig(): any[] {
+    return [];
   }
 }
