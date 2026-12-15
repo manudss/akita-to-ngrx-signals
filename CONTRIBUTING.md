@@ -148,6 +148,11 @@ The workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) bu
 
 Versions come from `packages/*/package.json`. The beta line starts at `9.0.0-beta.1` for core, entity service and router store, and `2.0.0-beta.1` for effects. Keep the plugins' core peer ranges compatible with the beta core.
 
-## Later releases
+## Stable releases
 
-After the initial publication, configure [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) per package, then update the workflow to use OIDC instead of requiring a token before revoking the bootstrap token and removing the secret. The unchanged stable path uses direct publishing; a stage-only token cannot publish stable releases.
+1. Review and merge the release PR into `master`. This runs CI only; it does not stage or publish to npm. The first stable versions are `9.0.0` for core, entity service and router store, and `2.0.0` for effects. The companion packages require `core@^9.0.0`.
+2. In GitHub **Actions > release (npm) > Run workflow**, choose `master` and keep **Dry run** checked. The workflow runs the compatibility checks before checking package versions and packing them. It needs no npm write token for the dry run.
+3. Only after release approval, dispatch again on that same `master` commit with **Dry run** unchecked. This requires a valid, unexpired stage-only `NPM_TOKEN` for the scope. It stages each package with `latest` but does not make those versions publicly installable yet. `beta` uses the same staging path with the `beta` tag.
+4. A maintainer with npm publish permission approves core in **Staged Packages** using 2FA, then approves the three companions. Verify every `latest` version and a fresh install; verify `beta` still points to the preview. npm has no atomic four-package publication, so approve core first and check both pending and published versions before retrying any failure.
+
+Optionally configure [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) for each package and restrict the trust to `npm stage publish`. The workflow currently expects `NPM_TOKEN`; update it in a separate change before switching authentication.

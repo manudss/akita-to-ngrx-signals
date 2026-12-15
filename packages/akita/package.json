@@ -1,6 +1,6 @@
 {
   "name": "@akita-to-ngrx-signals/core",
-  "version": "9.0.0-beta.3",
+  "version": "9.0.0",
   "description": "A Reactive State Management Tailored-Made for JS Applications",
   "keywords": [
     "angular",
@@ -33,7 +33,7 @@
     "@angular/core": ">=19.0.0"
   },
   "bin": {
-    "akita-to-ngrx-signals-migrate": "./migration/migrate-akita-imports.cjs"
+    "akita-to-ngrx-signals-migrate": "migration/migrate-akita-imports.cjs"
   },
   "schematics": "./schematics/collection.json",
   "ng-add": {

@@ -6,7 +6,7 @@ The bridge supports Angular and NgRx majors 19–22. The CI matrix checks compat
 
 ## Try it now
 
-The packages are not on npm yet. With Node 22 and Yarn 1, build the four installable tarballs from `beta`:
+Install `@akita-to-ngrx-signals/core@9.0.0` from npm after the stable version is published. To try the published preview, use `@akita-to-ngrx-signals/core@beta`. In both cases, install the NgRx Signals major that matches your Angular major. For a local build, use Node 22 and Yarn 1:
 
 ```sh
 git clone --branch beta https://github.com/manudss/akita-to-ngrx-signals.git
@@ -16,7 +16,7 @@ yarn build:all
 bash witness/scripts/pack.sh
 ```
 
-Copy `witness/tarballs/` to `vendor/akita/` in your app. In an Angular 22 app, for example, run `yarn add '@ngrx/signals@^22' 'file:./vendor/akita/akita.tgz'`. For Angular 19, 20 or 21, use the corresponding NgRx Signals major. See [installation](docs/docs/installation.mdx) for plugin tarballs, decorators and the future npm route.
+Copy `witness/tarballs/` to `vendor/akita/` in your app. In an Angular 22 app, for example, run `yarn add '@ngrx/signals@^22' 'file:./vendor/akita/akita.tgz'`. For Angular 19, 20 or 21, use the corresponding NgRx Signals major. See [installation](docs/docs/installation.mdx) for plugin tarballs, decorators and npm setup.
 
 ## Packages
 

@@ -28,11 +28,14 @@ case "$1" in
       *) printf '{"error":{"code":"E404"}}\n'; exit 1;;
     esac;;
   stage)
-    [[ "$2 $3" == 'publish .' && " $* " == *' --dry-run '* && " $* " == *' --tag beta '* ]] || exit 1
-    printf 'STAGE_DRY_RUN %s\n' "${PWD##*/}" >> "$TEST_LOG";;
-  publish)
-    [[ " $* " == *' --dry-run '* && " $* " == *' --tag latest '* ]] || exit 1
-    printf 'PUBLISH_DRY_RUN %s\n' "${PWD##*/}" >> "$TEST_LOG";;
+    [[ "$2 $3" == 'publish .' && " $* " == *' --dry-run '* ]] || exit 1
+    case " $* " in
+      *' --tag beta '*) tag=beta ;;
+      *' --tag latest '*) tag=latest ;;
+      *) exit 1 ;;
+    esac
+    printf 'STAGE_DRY_RUN %s %s\n' "$tag" "${PWD##*/}" >> "$TEST_LOG";;
+  publish) exit 1;;
   *) exit 1;;
 esac
 MOCK
@@ -41,7 +44,7 @@ chmod +x bin/npm
 : > "$TEST_LOG"
 ! LAST_ERROR=EAI_AGAIN tools/publish-packages.sh || exit 1
 [[ $(grep -c '^VIEW$' "$TEST_LOG") == 4 ]]
-! grep -q '^DRY_RUN$' "$TEST_LOG" || exit 1
+! grep -q '^STAGE_DRY_RUN ' "$TEST_LOG" || exit 1
 
 : > "$TEST_LOG"
 tools/publish-packages.sh
@@ -50,7 +53,7 @@ tools/publish-packages.sh
 : > "$TEST_LOG"
 MISSING_CORE=true tools/publish-packages.sh
 [[ $(grep -c '^VIEW$' "$TEST_LOG") == 4 ]]
-diff -u <(printf 'STAGE_DRY_RUN %s\n' akita ng-effects ng-entity-service ng-router-store) <(grep '^STAGE_DRY_RUN ' "$TEST_LOG")
+diff -u <(printf 'STAGE_DRY_RUN beta %s\n' akita ng-effects ng-entity-service ng-router-store) <(grep '^STAGE_DRY_RUN ' "$TEST_LOG")
 
 : > "$TEST_LOG"
 ! DRY_RUN=false tools/publish-packages.sh || exit 1
@@ -62,5 +65,5 @@ sed -i 's/\^9\.0\.0-beta\.1/^8.0.0/' dist/packages/ng-effects/package.json
 sed -i 's/9\.0\.0-beta\.1/9.0.0/g' dist/packages/*/package.json
 sed -i 's/\^8\.0\.0/^9.0.0/' dist/packages/ng-effects/package.json
 CHANNEL=stable tools/publish-packages.sh
-diff -u <(printf 'PUBLISH_DRY_RUN %s\n' akita ng-effects ng-entity-service ng-router-store) <(grep '^PUBLISH_DRY_RUN ' "$TEST_LOG")
+diff -u <(printf 'STAGE_DRY_RUN latest %s\n' akita ng-effects ng-entity-service ng-router-store) <(grep '^STAGE_DRY_RUN ' "$TEST_LOG")
 echo 'Release preflight checks passed (mock registry).'

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Qualify, stage beta, or publish stable from the four built packages from dist/packages/*. Safe by default.
+# Qualify or stage either release channel from the four built packages from dist/packages/*. Safe by default.
 set -euo pipefail
 CHANNEL="${CHANNEL:?CHANNEL must be stable or beta}"
 DRY_RUN="${DRY_RUN:-true}"
@@ -11,7 +11,7 @@ if [[ "$DRY_RUN" == false && -z "${NODE_AUTH_TOKEN:-}" ]]; then
 fi
 
 # Validate all manifests and cross-package ranges, then preflight every registry lookup.
-# Uploads are sequential; npm has no atomic multi-package publish.
+# Staging is sequential; npm has no atomic multi-package release.
 manifest=$(node tools/validate-release.cjs "$CHANNEL")
 packages=()
 while IFS=$'\t' read -r dir name version; do
@@ -33,11 +33,7 @@ done <<< "$manifest"
 
 args=(--registry=https://registry.npmjs.org --access public --tag "$TAG" --provenance)
 [[ "$DRY_RUN" == true ]] && args+=(--dry-run)
-case "$CHANNEL" in
-  beta) command=(stage publish .) ;;
-  stable) command=(publish) ;;
-esac
 for dir in "${packages[@]}"; do
-  (cd "$dir" && npm "${command[@]}" "${args[@]}")
+  (cd "$dir" && npm stage publish . "${args[@]}")
 done
 echo "Done: ${#packages[@]} package(s) processed (dry-run=$DRY_RUN)."
